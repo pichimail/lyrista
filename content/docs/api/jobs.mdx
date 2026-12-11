@@ -1,0 +1,72 @@
+---
+title: Jobs
+description: Create, follow and collect separation jobs.
+---
+
+## Create
+
+```bash
+curl -F file=@song.flac -F model=htdemucs_ft \
+     -F two_stems=vocals -F shifts=2 -F start=30 -F end=90 \
+     $WORKER_URL/jobs
+```
+
+| Field | Default | Notes |
+| --- | --- | --- |
+| `file` or `url` | — | Exactly one |
+| `model` | `DEMUCS_DEFAULT_MODEL` | `htdemucs_ft`, `htdemucs`, `htdemucs_6s` |
+| `name` | file name | Display name |
+| `two_stems` | — | Isolate one stem |
+| `shifts` | 1 | 1–5 |
+| `overlap` | 0.25 | 0.10–0.50 |
+| `start`, `end` | — | Seconds; at least 1 s apart |
+
+Returns `201` with the job.
+
+## Follow
+
+```js
+const es = new EventSource(`/api/worker/jobs/${id}/events`);
+es.addEventListener("update", (e) => {
+  const job = JSON.parse(e.data);
+  console.log(job.status, job.stage, job.progress, job.eta_seconds, job.position);
+});
+```
+
+Events: `update` (full job JSON on every change), `gone` (expired). The stream closes on `done`, `error` or `cancelled`.
+
+## Job object
+
+```json
+{
+  "id": "915ce5b5bbb2",
+  "status": "done",
+  "progress": 1.0,
+  "position": 0,
+  "model": "htdemucs_6s",
+  "options": { "shifts": 1, "overlap": 0.25, "two_stems": null, "start": null, "end": null },
+  "device": "cpu",
+  "result": {
+    "duration": 30.0,
+    "stems": ["vocals", "drums", "bass", "guitar", "piano", "other"],
+    "separation_seconds": 20.3,
+    "bpm": 99.4,
+    "beats": 49,
+    "key": "G major",
+    "key_confidence": 0.802,
+    "lufs": -12.1,
+    "peak_db": -0.5
+  },
+  "midi": { "bass": { "notes": 141, "seconds": 0.62 } }
+}
+```
+
+## Collect
+
+```bash
+curl -o vocals.flac "$WORKER_URL/jobs/$ID/stems/vocals?format=flac"
+curl -o bundle.zip  "$WORKER_URL/jobs/$ID/download.zip?format=mp3&include=stems,midi"
+curl "$WORKER_URL/jobs/$ID/beats"
+```
+
+Stem files support HTTP range requests, so `<audio>` can seek.

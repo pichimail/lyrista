@@ -1,0 +1,27 @@
+---
+title: Lyrics & metadata
+description: LRCLIB lyrics lookup, ffprobe metadata and embedded cover art.
+---
+
+## Lyrics
+
+```bash
+# by job (uses the file's own tags + duration)
+curl -X POST $WORKER_URL/lyrics -H 'content-type: application/json' -d '{"job_id":"600d79c178ca"}'
+
+# or directly
+curl -X POST $WORKER_URL/lyrics -H 'content-type: application/json' \
+  -d '{"artist":"Daft Punk","title":"Get Lucky","duration":369}'
+```
+
+Returns `{ data: { id, title, artist, album, duration, instrumental, plain, synced, source } }`. `synced` is LRC text when the community contributed one. Source is [LRCLIB](https://lrclib.net), open and keyless. BYOK: set a custom LRCLIB-compatible endpoint in Settings and the app calls that instead, with your key.
+
+## Metadata
+
+```bash
+curl $WORKER_URL/jobs/$ID/metadata
+# { title, artist, album, date, genre, duration, bitrate, codec, sample_rate, has_cover }
+curl -o cover.jpg $WORKER_URL/jobs/$ID/art    # embedded art, extracted to JPEG
+```
+
+Metadata comes from ffprobe on the original upload. Art needs an embedded picture (m4a/mp3/flac covers work; bare .webm audio has none — the API returns 404 and the UI says so).

@@ -1,0 +1,24 @@
+---
+title: Hugging Face Spaces
+description: Run the worker on a free CPU Space.
+---
+
+The free CPU tier (2 vCPU, 16 GB RAM) runs the worker with the in-process queue. Disk is ephemeral — jobs vanish on restart, which matches the TTL design.
+
+## Steps
+
+1. Create a **Docker** Space.
+2. Copy the contents of `worker/` into the Space repo.
+3. Replace the Space `README.md` with `worker/huggingface/README.md` (it sets `sdk: docker` and `app_port: 8000`).
+4. Push. The build bakes `htdemucs_ft` into the image.
+5. Point the web app at it:
+
+```bash
+WORKER_URL=https://<user>-<space>.hf.space
+```
+
+## Notes
+
+- Expect roughly 2× slower than the 4 vCPU numbers in the [quickstart](/docs/quickstart). Use `htdemucs` for speed.
+- Free Spaces sleep after inactivity; the first request wakes them.
+- The Space is public. The worker has no auth — keep `ENABLE_YTDLP=false` there.

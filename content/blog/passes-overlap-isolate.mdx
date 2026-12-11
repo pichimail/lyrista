@@ -1,0 +1,32 @@
+---
+title: Passes, overlap, isolate — what the options cost
+description: Three separation options, measured on the same thirty seconds.
+date: 2026-12-09
+tags: [demucs, performance]
+author: Lyrista
+---
+
+Version 2.1 exposes the Demucs options that change both quality and runtime. Here is what each one did on the demo excerpt, on 4 vCPU without a GPU.
+
+## Passes
+
+Demucs can run more than once on randomly time-shifted copies and average the results. Artifacts that depend on where a segment boundary lands tend to cancel.
+
+| Run | Time |
+| --- | --- |
+| `htdemucs`, 1 pass | 22.4 s |
+| `htdemucs`, 2 passes | 40.9 s |
+
+Linear, as expected. Two passes of the fast model still finish well ahead of one pass of `htdemucs_ft` (103.7 s).
+
+## Isolate
+
+`two_stems=vocals` returns two files: `vocals` and `instrumental`. It doesn't run faster — the model still predicts every source — but you get the complement as one clean sum instead of mixing three stems yourself.
+
+## Range
+
+`start` and `end` cut the input before separation. An 8-second slice through `htdemucs_ft` took 29.7 s. Use it to audition settings on a chorus before committing to the whole track.
+
+## Does the mix add up?
+
+Summing all six `htdemucs_6s` stems and subtracting the source left a residual at −37.6 dBFS, with the source at −16.3 dBFS. That is the model's reconstruction error — about 21 dB down.

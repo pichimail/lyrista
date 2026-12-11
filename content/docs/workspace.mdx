@@ -1,0 +1,57 @@
+---
+title: Workspace
+description: Upload, separate, listen, transcribe, export.
+---
+
+## Input
+
+- **Files** — one or many. Anything ffmpeg decodes, normalised to 44.1 kHz stereo WAV.
+- **URL** — only when the worker has `ENABLE_YTDLP=true`. Otherwise the field says so.
+- **Model** — `htdemucs_ft` (best), `htdemucs` (fast), `htdemucs_6s` (guitar and piano).
+
+## Options
+
+| Option | Range | Effect |
+| --- | --- | --- |
+| Isolate | any stem | Two files: that stem, and everything else (`instrumental` for vocals, `backing` otherwise) |
+| Passes | 1, 2, 4 | Shift-averaged passes. Time scales linearly |
+| Overlap | 0.10–0.50 | Overlap between segments |
+| Range | `m:ss` to `m:ss` | Process a slice |
+
+## Progress
+
+Every number comes from the worker: queue position, stage, percent, ETA. Separation progress is parsed from Demucs' own bars — one per model in the bag, per pass.
+
+## Listening
+
+- Solo, mute and gain per stem. <Kbd>1</Kbd>–<Kbd>6</Kbd> solo by number.
+- **Original** — A/B against the source. <Kbd>O</Kbd>
+- **Loop** — <Kbd>{"["}</Kbd> in, <Kbd>{"]"}</Kbd> out, <Kbd>L</Kbd> on or off.
+- **Speed** — 0.5–1.5×, pitch preserved.
+- **Beat ruler** — ticks from the detected beat grid; click to seek.
+
+## Mix export
+
+**Mix** renders the audible stems on the worker with ffmpeg, using the current mute, solo and gain.
+
+| Control | Range |
+| --- | --- |
+| Pitch | ±12 semitones |
+| Tempo | 50–150% |
+| Format | WAV, FLAC, MP3 |
+
+## MIDI
+
+Press the wand on a stem to run Basic Pitch. The gear in the inspector sets onset, frame, minimum note and pitch bends; **Re-run** applies them to the current stem.
+
+## Downloads
+
+Single stems or zips in WAV, FLAC or MP3. MIDI as `.mid` or zipped.
+
+## Context menu
+
+Right-click, <Kbd>Shift</Kbd>+<Kbd>F10</Kbd>, or long-press: Play, Download, Rename, Transcribe to MIDI, Open in Studio, Remove.
+
+## History
+
+Your job list lives in local storage. Log in to sync it. Audio stays on the worker until the job expires.

@@ -1,0 +1,28 @@
+---
+title: Why htdemucs_ft takes 3.5× longer
+description: A bag of four models, measured on four CPU cores.
+date: 2026-12-02
+tags: [demucs, performance]
+author: Lyrista
+---
+
+`htdemucs_ft` isn't one network. It's a **bag of four** Hybrid Transformer Demucs models, each fine-tuned toward one source, averaged with per-source weights.
+
+## The numbers
+
+Same 30-second excerpt, same 4 vCPU sandbox, no GPU:
+
+| Model | Separation | Per second of audio |
+| --- | --- | --- |
+| `htdemucs` | 28.9 s | 0.96 s |
+| `htdemucs_ft` | 103.7 s | 3.46 s |
+
+Roughly four times the work, a little less than four times the wall clock.
+
+## Which to pick
+
+- Drafts and batch jobs: `htdemucs`.
+- Final stems, especially vocals: `htdemucs_ft`.
+- Guitar or piano parts: `htdemucs_6s`, knowing piano is its weakest stem.
+
+The Workspace shows the measured ETA as the job runs, so you can decide with real numbers.

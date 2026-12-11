@@ -1,0 +1,24 @@
+---
+title: A free worker on Hugging Face Spaces
+description: 2 vCPU, 16 GB RAM, zero dollars. What fits.
+date: 2026-12-08
+tags: [self-hosting, deployment]
+author: Lyrista
+---
+
+The worker is a plain Docker image listening on one port, which is exactly what a Docker Space wants.
+
+## Setup
+
+Copy `worker/` into a new Docker Space, use `worker/huggingface/README.md` as the Space README, push, then set `WORKER_URL` on the web app to the Space URL.
+
+## What fits
+
+- In-process queue — no Redis needed for one user.
+- Ephemeral disk — jobs disappear on restart, consistent with the 48-hour TTL anyway.
+- About half the speed of a 4-core machine. Choose `htdemucs` for anything long.
+
+## What doesn't
+
+- No GPU on the free tier.
+- No auth on the worker — keep URL import off on a public Space.

@@ -1,0 +1,70 @@
+---
+title: Integrate Lyrista
+description: Copy-paste prompts and commands that wire the deployed app and this repository into music apps, AI music tools and DAW builders.
+---
+
+Lyrista exposes two things you can build on: the **deployed app** (`NEXT_PUBLIC_SITE_URL`, API at `/api/worker/*`) and the **open-source repository** (`https://github.com/lyrista/lyrista`, MIT). Pick one per prompt.
+
+## Prompt: stems API in a music app
+
+<Callout>
+Copy the whole block. Replace the two placeholders.
+</Callout>
+
+```text
+Build a "separate stems" feature for my music app using the Lyrista worker API.
+
+Deployed API base: https://YOUR-DEPLOYMENT.example.com/api/worker
+Repo (MIT, self-host reference): https://github.com/lyrista/lyrista
+
+Requirements:
+- POST {base}/jobs with multipart `file` and `model` (htdemucs_ft | htdemucs | htdemucs_6s),
+  plus optional two_stems, shifts (1-5), overlap, start, end.
+- Subscribe to {base}/jobs/{id}/events (SSE) and render stage/progress/eta/position.
+- When done, play stems from {base}/jobs/{id}/stems/{stem}?format=mp3 (Range requests work).
+- Add per-stem mute/solo/gain and a "render mix" call to POST {base}/jobs/{id}/render
+  with { stems: {name: gainDb}, semitones, tempo, format }.
+- Handle 401/404/422/429/503 with the standard { error: { code, message } } envelope.
+Use fetch + EventSource only. No extra dependencies.
+```
+
+## Prompt: MIDI into a DAW builder
+
+```text
+Add "transcribe to MIDI" to my DAW builder using Lyrista.
+
+API base: https://YOUR-DEPLOYMENT.example.com/api/worker
+Repo: https://github.com/lyrista/lyrista
+
+- POST {base}/midi with { job_id, stem, onset, frame, min_note_ms, pitch_bends } → .mid
+- GET  {base}/jobs/{id}/midi/{stem}.mid for the file; GET /api/keys/verify to test a key.
+- Render the notes on a piano roll with @tonejs/midi (MIT); play with Tone.PolySynth.
+- Also expose STT: POST {base}/jobs/{id}/stt { stem: "vocals" } → word-timed JSON + .lrc.
+```
+
+## Prompt: self-host the backend
+
+```bash
+# one command, from the repo
+git clone https://github.com/lyrista/lyrista && cd lyrista
+docker compose up --build     # web :3000 · worker :8000 (internal) · valkey · postgres
+
+# then point any client at your deployment:
+export WORKER_URL=http://localhost:3000/api/worker
+curl -F file=@song.flac -F model=htdemucs_6s $WORKER_URL/jobs
+```
+
+## Prompt: AI music creator (lyrics + STT + stems)
+
+```text
+Wire Lyrista into my AI music creator:
+- Stems: POST /api/worker/jobs (see repo README).
+- Synced lyrics: POST /api/worker/lyrics { job_id } (LRCLIB under the hood) — show line-synced.
+- Speech with word timings (pronunciation/karaoke): POST /api/worker/jobs/{id}/stt.
+- Cover art: GET /api/worker/jobs/{id}/art · metadata: GET /api/worker/jobs/{id}/metadata.
+Base: https://YOUR-DEPLOYMENT.example.com · Repo: https://github.com/lyrista/lyrista (MIT).
+```
+
+## BYOK
+
+If your deployment needs a key, generate one in **Settings → API keys** (in the app) and send it as `Authorization: Bearer lyr_…`. Keys are sha256-hashed at rest; the raw key shows once. Verify with `POST /api/keys/verify { "key": "…" }`.

@@ -1,0 +1,55 @@
+---
+title: Studio
+description: A multitrack timeline in the browser, powered by Tone.js.
+---
+
+## Import
+
+- From the Workspace: **Open in Studio** loads every stem and any transcribed MIDI.
+- From disk: audio or `.mid` files. Local files never leave the browser.
+- **Session** menu: new, open, save (`.lyrista.json`), rename, add tracks.
+
+<Callout>
+Sessions store references, not audio. Workspace stems reload from the worker; local files show "file not loaded" until you import them again.
+</Callout>
+
+## Editing
+
+- Drag to move, in time and between tracks of the same kind. Drag edges to trim.
+- Snap: bar, 1/4, 1/8, 1/16, or free.
+- <Kbd>S</Kbd> split, <Kbd>Q</Kbd> quantize MIDI, arrows nudge, right-click for more.
+- <Kbd>M</Kbd> drops a marker; click one to jump, double-click to remove.
+- Shift-drag the ruler to set a loop.
+
+## Signal chain
+
+```text
+clip gain · fades · reverse
+   └─▶ track: EQ3 ─▶ compressor ─▶ gain · pan · mute · solo ─┬─▶ master
+                                                             ├─▶ reverb send
+                                                             └─▶ delay send (dotted 1/8)
+master: gain ─▶ limiter (−1 dB) ─▶ out, with a stereo meter
+```
+
+## Inspector
+
+| Section | Controls |
+| --- | --- |
+| Track | name, colour, waveform (MIDI), EQ low/mid/high, compressor, reverb send, delay send |
+| Clip | gain, fade in, fade out, reverse |
+| Session FX | reverb time, delay feedback, master gain, limiter, metronome |
+
+## Timing
+
+Metronome (<Kbd>C</Kbd>), tap tempo, and a position display that toggles between time and bars.
+
+## Export
+
+| Option | Values |
+| --- | --- |
+| Format | WAV 16-bit, WAV 24-bit, MP3 |
+| Range | everything, or the loop |
+| Normalize | peak to −1 dBFS |
+| Target | mixdown, selected track, all tracks, MIDI file |
+
+WAV renders offline with `Tone.Offline` using the same chain as playback. MP3 sends the WAV to the worker's `/convert`; if the worker is offline the dialog says so.

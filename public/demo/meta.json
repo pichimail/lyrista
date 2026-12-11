@@ -1,0 +1,31 @@
+{
+  "title": "Lyrista Session 01",
+  "performer": "Original synthesized demo",
+  "license": "CC0-1.0",
+  "source": "local synthesized stems",
+  "excerpt": "30-second loop",
+  "model": "Synthetic fixture (not AI-separated)",
+  "device": "cpu",
+  "cpu": "local",
+  "separationSeconds": 0,
+  "totalSeconds": 0,
+  "duration": 30,
+  "bpm": 120,
+  "key": "C major",
+  "stems": [
+    "vocals",
+    "drums",
+    "bass",
+    "other"
+  ],
+  "midi": {
+    "vocals": {
+      "notes": 30,
+      "seconds": 0
+    },
+    "bass": {
+      "notes": 60,
+      "seconds": 0
+    }
+  }
+}

@@ -1,0 +1,47 @@
+---
+title: MIDI
+description: Basic Pitch transcription and MP3 conversion.
+---
+
+## Transcribe
+
+```bash
+curl -X POST $WORKER_URL/midi \
+  -H 'content-type: application/json' \
+  -d '{"job_id":"915ce5b5bbb2","stem":"bass","onset":0.6,"min_note_ms":90,"pitch_bends":true}'
+```
+
+```json
+{
+  "stem": "bass",
+  "notes": 141,
+  "seconds": 0.62,
+  "model": "basic-pitch (ICASSP 2022)",
+  "options": { "onset": 0.5, "frame": 0.3, "min_note_ms": 58.0, "pitch_bends": false },
+  "url": "/jobs/915ce5b5bbb2/midi/bass.mid"
+}
+```
+
+| Field | Default | Range |
+| --- | --- | --- |
+| `onset` | 0.5 | 0.05–0.95 |
+| `frame` | 0.3 | 0.05–0.95 |
+| `min_note_ms` | 58 | 10–1000 |
+| `min_hz`, `max_hz` | per stem | 10–12000 |
+| `pitch_bends` | false | — |
+
+`stem` can be any stem of the job, or `mix`. Running it again overwrites the file.
+
+## Download
+
+```bash
+curl -o bass.mid "$WORKER_URL/jobs/$ID/midi/bass.mid?download=1"
+```
+
+## Convert WAV to MP3
+
+```bash
+curl -F file=@mixdown.wav -F bitrate=320k -o mixdown.mp3 $WORKER_URL/convert
+```
+
+Used by Studio's MP3 export.

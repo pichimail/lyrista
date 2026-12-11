@@ -1,0 +1,106 @@
+# docker compose up --build
+#   web        http://localhost:3000   Next.js app + /api/worker proxy
+#   worker     FastAPI (uploads, SSE, files, MIDI) — internal only
+#   rq-worker  runs Demucs jobs from the queue
+#   redis      Valkey 8 (BSD-3, Redis protocol) for RQ
+#   db         PostgreSQL 16
+
+name: lyrista
+
+x-worker-build: &worker-build
+  context: ./worker
+  args:
+    TORCH_VARIANT: cpu            # cu121 for NVIDIA GPUs (see README)
+    PRELOAD_MODELS: htdemucs,htdemucs_ft,htdemucs_6s
+
+x-worker-env: &worker-env
+  DATA_DIR: /data
+  REDIS_URL: redis://redis:6379/0
+  DEMUCS_DEFAULT_MODEL: htdemucs   # fast default; switch to htdemucs_ft for finals
+  DEVICE: cpu
+  OMP_NUM_THREADS: "2"
+  MKL_NUM_THREADS: "2"
+  MAX_CONCURRENT: "1"
+  HF_HUB_OFFLINE: "1"
+  MAX_DURATION_SECONDS: "600"
+  MAX_UPLOAD_MB: "200"
+  ENABLE_YTDLP: "false"
+  JOB_TTL_HOURS: "48"
+
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/lyrista
+      WORKER_URL: http://worker:8000
+      WORKER_AUTOSTART: "false"
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+      worker:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    build: *worker-build
+    image: lyrista-worker:latest
+    environment: *worker-env
+    volumes:
+      - jobs:/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    # GPU: uncomment (requires the NVIDIA container toolkit and TORCH_VARIANT=cu121)
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }]
+
+  rq-worker:
+    build: *worker-build
+    image: lyrista-worker:latest
+    command: ["rq", "worker", "lyrista", "--url", "redis://redis:6379/0"]
+    environment: *worker-env
+    volumes:
+      - jobs:/data
+    healthcheck:
+      disable: true
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  redis:
+    image: valkey/valkey:8-alpine
+    command: ["valkey-server", "--appendonly", "yes"]
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: lyrista
+    volumes:
+      - pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d lyrista"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  jobs: {}
+  pg: {}
+  redis: {}

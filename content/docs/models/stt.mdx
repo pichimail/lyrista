@@ -1,0 +1,25 @@
+---
+title: Speech (STT)
+description: faster-whisper with word timestamps on the worker. MIT.
+---
+
+## What it is
+
+[faster-whisper](https://github.com/SYSTRAN/faster-whisper) (MIT) running Whisper weights (MIT) locally on the worker, `int8` on CPU, with `word_timestamps=True` and VAD — the "pronunciation" view: every word pinned to the audio.
+
+## Sizes
+
+| Model | Weights | 30 s of vocals on 4 vCPU (measured) |
+| --- | --- | --- |
+| `tiny` | ~75 MB | 7.5 s |
+| `base` | ~145 MB | ~2× tiny |
+| `small` | ~460 MB | ~4× tiny |
+
+A 3:33 YouTube vocal stem transcribed in 13.3 s (72 segments, 354 words) with `tiny`.
+
+## Outputs
+
+- `POST /jobs/{id}/stt` → JSON with segments + words (`word`, `start`, `end`, `p`).
+- `GET /jobs/{id}/stt/{stem}.lrc` — line-level LRC for karaoke players.
+
+Language is auto-detected or pinned with `language`. See [API: Speech-to-text](/docs/api/stt).

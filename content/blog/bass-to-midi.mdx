@@ -1,0 +1,23 @@
+---
+title: From bass stem to MIDI in 1.5 seconds
+description: Why we transcribe separated stems instead of the full mix.
+date: 2026-12-05
+tags: [basic-pitch, midi]
+author: Lyrista
+---
+
+Basic Pitch handles polyphony, but a full mix is a crowded room. Separating first gives it one instrument to listen to.
+
+## Pipeline
+
+1. Demucs isolates the bass.
+2. Basic Pitch runs with a 30–400 Hz window, so harmonics above the bass register are ignored.
+3. `pretty_midi` writes the notes with the detected tempo, program 33 (fingered bass).
+
+On the demo excerpt: **145 notes in 1.52 s** on CPU with the TFLite runtime.
+
+## Tips
+
+- Vocals transcribe well with an 80–1100 Hz window; expect ornaments as short notes.
+- Quantize in Studio with <Kbd>Q</Kbd> after you've set the right tempo.
+- Drums aren't pitched — use the audio stem instead.

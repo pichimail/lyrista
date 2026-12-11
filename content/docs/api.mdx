@@ -1,0 +1,36 @@
+---
+title: API overview
+description: The worker's HTTP API. Also reachable through the web app at /api/worker.
+---
+
+## Base URLs
+
+| From | Base |
+| --- | --- |
+| Browser (same origin) | `/api/worker` |
+| Server or script | `WORKER_URL` (default `http://127.0.0.1:8000`) |
+
+Interactive OpenAPI docs are served by the worker at `/docs`.
+
+## Endpoints
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/health` | Device, queue, models, formats, limits |
+| POST | `/jobs` | Upload or URL, with options |
+| GET | `/jobs/{id}` | JSON, or SSE with `Accept: text/event-stream` |
+| GET | `/jobs/{id}/events` | SSE progress |
+| GET | `/jobs/{id}/stems/{stem}` | `format=wav`, `mp3` or `flac` |
+| GET | `/jobs/{id}/peaks/{name}` | Waveform envelope |
+| GET | `/jobs/{id}/beats` | Beat times |
+| GET | `/jobs/{id}/download.zip` | Bundles |
+| POST | `/jobs/{id}/render` | Mix with gains, pitch, tempo |
+| POST | `/midi` | Transcribe a stem |
+| GET | `/jobs/{id}/midi/{stem}.mid` | MIDI file |
+| POST | `/jobs/{id}/retry` | Re-queue a failed job |
+| DELETE | `/jobs/{id}` | Cancel or delete |
+| POST | `/convert` | WAV to MP3 |
+
+## Auth
+
+None. The worker is meant to sit on a private network behind the web app. Put it behind your own gateway if you expose it.

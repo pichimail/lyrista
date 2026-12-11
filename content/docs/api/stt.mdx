@@ -1,0 +1,38 @@
+---
+title: Speech-to-text
+description: faster-whisper with word timestamps, producing JSON and .lrc.
+---
+
+## Transcribe
+
+```bash
+curl -X POST $WORKER_URL/jobs/$ID/stt \
+  -H 'content-type: application/json' \
+  -d '{"stem":"vocals","model":"tiny","language":null}'
+```
+
+```json
+{
+  "stem": "vocals",
+  "language": "en",
+  "segments": 72,
+  "words": 354,
+  "seconds": 13.27,
+  "files": { "json": "/jobs/600d79c178ca/stt/vocals.json", "lrc": "/jobs/600d79c178ca/stt/vocals.lrc" }
+}
+```
+
+| Field | Values |
+| --- | --- |
+| `stem` | any stem, or `mix` |
+| `model` | `tiny`, `base`, `small` (int8 on CPU) |
+| `language` | ISO code, or null for auto-detect |
+
+Measured here: 30 s of vocals, `tiny`/int8, 4 vCPU → about 7 s with word timestamps. The YouTube demo (3:33) took 13.3 s for 354 words.
+
+## Files
+
+- `GET /jobs/{id}/stt/{stem}.json` — segments and every word with start/end/probability (the "pronunciation" view).
+- `GET /jobs/{id}/stt/{stem}.lrc` — line-level LRC built from segments; drops into any karaoke player.
+
+Model: faster-whisper (MIT), Whisper weights (MIT). Runs fully on the worker.

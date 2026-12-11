@@ -1,0 +1,56 @@
+---
+title: Worker won't start
+description: Diagnosing the audio worker when it reports an error instead of coming online.
+---
+
+## How it works
+
+The web app ships a supervisor. On the first request that needs audio it probes the worker and, if
+it's down, creates the Python venv, installs the pinned dependencies and spawns uvicorn. You do not
+need to start anything by hand.
+
+`GET /api/worker-status` reports the live state:
+
+| State | Meaning |
+| --- | --- |
+| `online` | Worker is up and healthy |
+| `bootstrap` | Installing Python + torch + worker deps (first ever start) |
+| `starting` | Spawning uvicorn and waiting for health |
+| `error` | It tried and failed — read `supervisor.log` from `/api/status` |
+| `disabled` | `WORKER_AUTOSTART=false` |
+
+## It went straight to error
+
+| Cause | Fix |
+| --- | --- |
+| No `python3` / no `pip` | Install Python 3.10+, or point `WORKER_VENV` at an existing venv |
+| torch download blocked | Allow `download.pytorch.org`, or pre-build a venv and set `WORKER_VENV` |
+| Port already bound | Change the port in `WORKER_URL`, or stop the other process |
+| `DATA_DIR` not writable | Set `DATA_DIR` to a writable path |
+| `worker/requirements.txt` missing | Run from the repository root |
+
+## Manual control
+
+```bash
+docker compose up --build                              # recommended
+PYTHON=.venv/bin/python worker/scripts/dev.sh start    # start | stop | status
+WORKER_AUTOSTART=false npm start                       # supervisor off
+```
+
+## Environment
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `WORKER_AUTOSTART` | `true` | Set `false` to disable the supervisor |
+| `WORKER_VENV` | `$HOME/.lyrista-worker-venv` | Venv used or created (kept outside the project tree) |
+| `WORKER_URL` | `http://127.0.0.1:8000` | What the proxy calls |
+| `ENABLE_YTDLP` | `true` | URL import |
+| `YTDLP_JS_RUNTIME` | `/tmp/deno/deno` in Docker | JS runtime for YouTube extraction |
+| `DEMUCS_DEFAULT_MODEL` | `htdemucs` | `htdemucs_ft` for highest quality |
+| `MAX_CONCURRENT` | `1` | Separation concurrency |
+| `STUCK_SECONDS` | `1800` | Stuck-job threshold |
+| `DATA_DIR` | `./worker/data` | Job storage |
+| `JOB_TTL_HOURS` | `48` | Auto-delete |
+
+The venv deliberately lives outside the project directory: a bundler-visible symlink inside the
+project breaks Turbopack's build tracer.

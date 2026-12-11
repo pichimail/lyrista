@@ -1,0 +1,61 @@
+{
+  "name": "lyrista",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "db:push": "drizzle-kit push --dialect=postgresql --schema=./src/db/schema.ts",
+    "test:worker": "python -m unittest discover -s worker/tests -v"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter-tight": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource/instrument-serif": "^5.3.1",
+    "@hookform/resolvers": "^7.0.12",
+    "@mdx-js/mdx": "^3.1.1",
+    "@shikijs/rehype": "^4.6.1",
+    "@tonejs/midi": "^2.0.28",
+    "@types/sentiment": "^5.0.4",
+    "dotenv": "17.3.1",
+    "drizzle-orm": "0.45.2",
+    "github-slugger": "^2.0.0",
+    "gray-matter": "^4.0.3",
+    "lucide-react": "^1.89.0",
+    "next": "16.4.6",
+    "pagefind": "^1.6.0",
+    "pg": "8.20.0",
+    "radix-ui": "^1.8.4",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "react-hook-form": "^7.93.0",
+    "react-resizable-panels": "^4.27.2",
+    "rehype-slug": "^6.0.0",
+    "remark-gfm": "^4.0.1",
+    "sentiment": "^5.0.2",
+    "shiki": "^4.6.1",
+    "tone": "^15.1.22",
+    "wavesurfer.js": "^8.1.1",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.1.17",
+    "@types/node": "22.19.15",
+    "@types/pg": "8.18.0",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "drizzle-kit": "0.31.10",
+    "eslint": "9.39.4",
+    "eslint-config-next": "16.4.6",
+    "postcss": "8.5.23",
+    "tailwindcss": "4.1.17",
+    "typescript": "5.9.3"
+  },
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

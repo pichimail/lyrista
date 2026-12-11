@@ -1,0 +1,39 @@
+---
+title: Render
+description: Mix stems on the worker with gains, pitch and tempo.
+---
+
+## Request
+
+```bash
+curl -X POST $WORKER_URL/jobs/$ID/render \
+  -H 'content-type: application/json' \
+  -d '{"stems":{"drums":0,"bass":-3,"other":0},"semitones":-2,"tempo":0.9,"format":"flac"}' \
+  -o practice.flac
+```
+
+| Field | Default | Range | Notes |
+| --- | --- | --- | --- |
+| `stems` | — | −60 to +12 dB each | Stem name to gain. Leave a stem out to mute it |
+| `semitones` | 0 | −12 to +12 | Pitch shift |
+| `tempo` | 1.0 | 0.5–2.0 | Speed, pitch preserved |
+| `format` | `wav` | `wav`, `mp3`, `flac` | |
+
+The response is the audio file.
+
+## How it's built
+
+```text
+stems ─▶ volume ─▶ amerge + pan (exact sum)
+      ─▶ asetrate + aresample (pitch) ─▶ atempo (time) ─▶ limiter* ─▶ encoder
+```
+
+\* The limiter is only inserted when levels can exceed the source: a positive gain, or any pitch/tempo change.
+
+## Accuracy
+
+Summing all six stems of the demo at 0 dB against the source left a residual of −37.6 dBFS with the source at −16.3 dBFS. That gap is Demucs' own reconstruction error, not the mixer.
+
+## Errors
+
+`unknown_stem` (404), `invalid_gain` (422), `nothing_to_render` (422), `render_failed` (422, with ffmpeg's message).

@@ -1,0 +1,27 @@
+---
+title: Introduction
+description: A web app and a Python worker. Real models, your hardware.
+---
+
+Lyrista turns any track into **stems** (Demucs) and **MIDI** (Basic Pitch), then lets you arrange the results in a browser DAW.
+
+## Architecture
+
+```text
+browser ──▶ Next.js web app ──/api/worker/*──▶ FastAPI worker ──▶ Redis/RQ (optional)
+              │  marketing, docs, auth               │  Demucs · Basic Pitch · librosa · ffmpeg · yt-dlp
+              └─ PostgreSQL (accounts, contact)      └─ DATA_DIR/jobs/<id>/ (audio, stems, MIDI)
+```
+
+- The browser only talks to the web app. The web app proxies audio traffic to the worker.
+- The worker runs models locally. No paid APIs, no remote inference.
+- Without Redis the worker uses an in-process queue — fine for one machine.
+
+## Pick a path
+
+| Goal | Start here |
+| --- | --- |
+| Try it in five minutes | [Quickstart](/docs/quickstart) |
+| Run it for a team | [Self-hosting](/docs/self-hosting) |
+| Free cloud worker | [Hugging Face Spaces](/docs/huggingface-spaces) |
+| Build on it | [API overview](/docs/api) |

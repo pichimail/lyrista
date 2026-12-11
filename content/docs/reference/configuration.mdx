@@ -1,0 +1,33 @@
+---
+title: Configuration
+description: Every environment variable.
+---
+
+## Web
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | — | PostgreSQL connection string |
+| `WORKER_URL` | `http://127.0.0.1:8000` | Where the proxy sends audio traffic |
+| `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` | Canonical URLs, sitemap, RSS |
+| `COOKIE_SECURE` | auto | Force `Secure` session cookies |
+
+## Worker
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DATA_DIR` | `./data` | Job storage |
+| `REDIS_URL` | empty | Enables RQ; empty = in-process queue |
+| `DEMUCS_DEFAULT_MODEL` | `htdemucs_ft` | Default separation model |
+| `DEVICE` | `auto` | `auto`, `cpu` or `cuda` |
+| `MAX_DURATION_SECONDS` | `600` | Longer audio is truncated |
+| `MAX_UPLOAD_MB` | `200` | Upload cap |
+| `ENABLE_YTDLP` | `true` | URL import (yt-dlp) |
+| `YTDLP_JS_RUNTIME` | `/usr/local/bin/deno` in Docker | JS runtime YouTube extraction needs |
+| `REQUIRE_API_KEY` (web) | unset | Require `Bearer lyr_…` on `/api/worker/*` |
+| `JOB_TTL_HOURS` | `48` | Auto-delete finished jobs |
+| `MP3_BITRATE` | `256k` | Stem MP3 bitrate |
+| `CORS_ORIGINS` | `*` | Only matters if the browser calls the worker directly |
+| `FFMPEG_BIN` | auto | ffmpeg path override |
+
+Build args: `TORCH_VARIANT` (`cpu`, `cu121`), `PRELOAD_MODELS` (comma-separated).

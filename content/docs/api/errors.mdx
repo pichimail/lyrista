@@ -1,0 +1,22 @@
+---
+title: Errors
+description: One envelope, stable codes.
+---
+
+```json
+{ "error": { "code": "url_disabled", "message": "URL import is disabled on this worker (ENABLE_YTDLP=false)." } }
+```
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| 400 | `invalid_input` | Send exactly one of `file` or `url` |
+| 400 | `invalid_model` | Unknown model id |
+| 403 | `url_disabled` | yt-dlp is off on this worker |
+| 404 | `not_found` | Unknown or expired job |
+| 404 | `unknown_stem` | Stem not produced by this job |
+| 409 | `not_ready` | Job isn't done yet |
+| 413 | `file_too_large` | Over `MAX_UPLOAD_MB` |
+| 422 | `transcription_failed` | Basic Pitch error, message included |
+| 503 | `worker_offline` | From the web proxy: worker unreachable |
+
+Failed jobs keep their message in `job.error` — the UI shows it verbatim.

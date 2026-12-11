@@ -1,0 +1,43 @@
+---
+title: Quickstart
+description: From clone to stems in one command.
+---
+
+## Run everything
+
+```bash
+git clone https://github.com/lyrista/lyrista && cd lyrista
+docker compose up --build
+```
+
+Open `http://localhost:3000/workspace`, drop a file, press **Separate**.
+
+<Callout>
+The first job downloads Demucs weights (about 320 MB for `htdemucs_ft`) unless they were baked into the image with `PRELOAD_MODELS`.
+</Callout>
+
+## What to expect on CPU
+
+Measured in this repo on 4 vCPU, no GPU, 30 s of audio:
+
+| Model | Separation | Real-time factor |
+| --- | --- | --- |
+| `htdemucs_6s` | 20.3 s | 0.68× |
+| `htdemucs` | 22.4 s | 0.75× |
+| `htdemucs`, 2 passes | 40.9 s | 1.36× |
+| `htdemucs_ft` | 103.7 s | 3.46× |
+
+Basic Pitch transcribed the bass stem in 0.62 s. A six-stem mix render took 0.24 s.
+
+## Without Docker
+
+```bash
+# worker (Python 3.10)
+uv venv .venv --python 3.10
+uv pip install --python .venv/bin/python --extra-index-url https://download.pytorch.org/whl/cpu \
+  "torch==2.3.1+cpu" "torchaudio==2.3.1+cpu" -r worker/requirements.txt
+PYTHON=.venv/bin/python worker/scripts/dev.sh start
+
+# web
+npm install && npm run build && WORKER_URL=http://127.0.0.1:8000 npm start
+```

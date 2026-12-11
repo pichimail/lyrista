@@ -1,0 +1,31 @@
+---
+title: Self-hosting
+description: Services, volumes, GPUs and production notes.
+---
+
+## Services
+
+| Service | Image | Role |
+| --- | --- | --- |
+| `web` | `Dockerfile` | Next.js app + proxy at `/api/worker` |
+| `worker` | `worker/Dockerfile` | FastAPI: uploads, SSE, files, MIDI |
+| `rq-worker` | `worker/Dockerfile` | Runs separation jobs from the queue |
+| `redis` | `valkey/valkey:8-alpine` | Redis-compatible queue (BSD-3) |
+| `db` | `postgres:16-alpine` | Accounts, contact, newsletter |
+
+`worker` and `rq-worker` share the `jobs` volume — job state is a JSON file per job, so any process can report progress.
+
+## GPU
+
+```bash
+docker compose build --build-arg TORCH_VARIANT=cu121 worker rq-worker
+```
+
+Then add an NVIDIA device reservation to both services. The worker logs `device: cuda` and falls back to CPU automatically if the GPU runs out of memory.
+
+## Production checklist
+
+- Keep the worker on a private network. Only `web` needs a public port.
+- Set `NEXT_PUBLIC_SITE_URL` and `COOKIE_SECURE=true` behind HTTPS.
+- Raise `MAX_DURATION_SECONDS` / `MAX_UPLOAD_MB` only if your hardware can keep up.
+- `ENABLE_YTDLP=true` only where URL import is allowed by the source's terms.

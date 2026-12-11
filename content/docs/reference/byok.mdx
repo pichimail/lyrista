@@ -1,0 +1,25 @@
+---
+title: BYOK & API keys
+description: Bring your own keys for external services, and generate keys for this deployment.
+---
+
+## BYOK (client-side)
+
+Open **Settings** (avatar menu, top right of Workspace/Studio). Keys you enter are stored in this browser's localStorage and are sent only to the endpoint you configure — never to Lyrista.
+
+- **Custom lyrics endpoint** — any LRCLIB-compatible API. Lyrics lookups then hit your endpoint, with `Authorization: Bearer <your key>` if you set one for provider `lyrics`.
+
+## API keys for this deployment
+
+Generate in **Settings → API keys**. Keys look like `lyr_…`, are stored as sha256 hashes, and the full value is shown once.
+
+```bash
+# verify a key
+curl -X POST https://YOUR-DEPLOYMENT/api/keys/verify \
+  -H 'content-type: application/json' -d '{"key":"lyr_…"}'
+
+# call the worker API with it (when the deployment sets REQUIRE_API_KEY=true)
+curl -H "Authorization: Bearer lyr_…" https://YOUR-DEPLOYMENT/api/worker/health
+```
+
+Default self-hosted deployments leave `REQUIRE_API_KEY` unset: the API is open on purpose, because the worker is meant to sit on a private network.
