@@ -9,7 +9,7 @@ export function googleEnabled() {
 export function googleConfig() {
   if (!googleEnabled()) throw new Error("Google sign-in is not configured");
   const origin = new URL(process.env.LYRISTA_AUTH_ORIGIN || site.url).origin;
-  if (!["https://lyrista-lime.vercel.app", "https://lyrista.ombre.work", "http://localhost:3000"].includes(origin)) throw new Error("Unapproved OAuth origin");
+  if (!["https://lyrista-lime.vercel.app", "https://lyrista.ombre.work", "https://lyristha.ombre.work", "http://localhost:3000"].includes(origin)) throw new Error("Unapproved OAuth origin");
   const redirectUri = origin + "/api/auth/callback/google";
   return { origin, redirectUri, secure: origin.startsWith("https:"), client: new OAuth2Client(process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET, redirectUri) };
 }
