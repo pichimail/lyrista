@@ -3,8 +3,8 @@
 ```text
 Add "transcribe to MIDI" to my DAW/music app using Lyrista.
 
-Base: https://YOUR-DEPLOYMENT.example.com/api/worker
-Repo: https://github.com/lyrista/lyrista
+Base: https://lyrista-lime.vercel.app/api/worker
+Repo: https://github.com/pichimail/lyrista
 
 - POST {base}/midi { job_id, stem, onset, frame, min_note_ms, pitch_bends } → { notes, seconds, url }.
 - GET {base}/jobs/{id}/midi/{stem}.mid for the file.

@@ -3,8 +3,8 @@
 ```text
 Add stem separation to my app using the Lyrista worker API.
 
-Base: https://YOUR-DEPLOYMENT.example.com/api/worker
-Repo: https://github.com/lyrista/lyrista (MIT)
+Base: https://lyrista-lime.vercel.app/api/worker
+Repo: https://github.com/pichimail/lyrista (MIT)
 
 1. POST {base}/jobs — multipart `file` (or `url`), `model` (htdemucs | htdemucs_ft | htdemucs_6s),
    optional two_stems, shifts (1-5), overlap (0.1-0.5), start, end. Returns a 12-hex id.

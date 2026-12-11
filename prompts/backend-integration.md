@@ -3,8 +3,8 @@
 ```text
 Integrate the Lyrista worker into my Node/Python backend as a job-processing service.
 
-Base: https://YOUR-DEPLOYMENT.example.com/api/worker
-Repo: https://github.com/lyrista/lyrista
+Base: https://lyrista-lime.vercel.app/api/worker
+Repo: https://github.com/pichimail/lyrista
 
 - Submit: POST {base}/jobs (multipart) → id. Store the id with my own record.
 - Poll: GET {base}/jobs/{id} until status is done/error/cancelled (or consume SSE).

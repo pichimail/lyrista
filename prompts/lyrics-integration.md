@@ -3,8 +3,8 @@
 ```text
 Add lyrics and pronunciation timing to my app using Lyrista.
 
-Base: https://YOUR-DEPLOYMENT.example.com/api/worker
-Repo: https://github.com/lyrista/lyrista
+Base: https://lyrista-lime.vercel.app/api/worker
+Repo: https://github.com/pichimail/lyrista
 
 - POST {base}/lyrics { job_id } (or artist/title/duration) → synced LRC + plain text from LRCLIB.
 - POST {base}/jobs/{id}/stt { stem: "vocals", model: "tiny" } → segments + per-word start/end/probability.

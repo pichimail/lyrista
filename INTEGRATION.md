@@ -1,7 +1,7 @@
 # Backend & technology integration prompts
 
 How to fold Lyrista's backend into other products. Deployed base: `NEXT_PUBLIC_SITE_URL` + `/api/worker`.
-Repo: `https://github.com/lyrista/lyrista` (MIT).
+Repo: `https://github.com/pichimail/lyrista` (MIT).
 
 ## Music players / apps
 - `POST /api/worker/jobs` (multipart file or url) → `GET /api/worker/jobs/{id}/events` (SSE) → stems at

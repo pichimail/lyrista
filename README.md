@@ -2,6 +2,17 @@
 
 Local-first music workstation. Next.js + React browser DAW, local Python audio worker, PostgreSQL job ownership and Valkey/RQ background processing. **No hosted GPU, paid API or external account is required.** Docker downloads packages, container layers and free pretrained model weights on first build; this ZIP is not an offline installer. User audio stays on the local machine in the supplied configuration.
 
+
+## Live preview and source
+
+- [Lyrista](https://lyrista-lime.vercel.app)
+- [Workspace](https://lyrista-lime.vercel.app/workspace)
+- [Studio](https://lyrista-lime.vercel.app/studio)
+- [Documentation](https://lyrista-lime.vercel.app/docs)
+- [GitHub repository (private)](https://github.com/pichimail/lyrista)
+
+Vercel hosts the browser-only preview: bundled demo audio and MIDI, browser DAW editing and native effects. Actual Demucs separation, Basic Pitch transcription and worker-backed export require the local CPU stack. No paid inference API is configured.
+
 ## Quick start (recommended)
 
 Install Docker Desktop (macOS/Windows) or Docker Engine + Compose v2 (Linux). Allocate approximately 8 GB RAM or more and allow several GB of free disk for ML packages and weights. CPU processing can take minutes; use `htdemucs` first.

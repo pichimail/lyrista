@@ -3,8 +3,8 @@
 ```text
 Wire the Lyrista worker into my existing React/Next.js app without touching my auth, database or UI.
 
-Base: https://YOUR-DEPLOYMENT.example.com/api/worker
-Repo: https://github.com/lyrista/lyrista
+Base: https://lyrista-lime.vercel.app/api/worker
+Repo: https://github.com/pichimail/lyrista
 
 - One client module: createJob(file|url, model, opts) with XHR upload progress, subscribeJob(id) with
   EventSource + polling fallback, stemUrl/peaksUrl/midiFileUrl/zipUrl helpers.

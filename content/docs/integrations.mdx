@@ -3,7 +3,7 @@ title: Integrate Lyrista
 description: Copy-paste prompts and commands that wire the deployed app and this repository into music apps, AI music tools and DAW builders.
 ---
 
-Lyrista exposes two things you can build on: the **deployed app** (`NEXT_PUBLIC_SITE_URL`, API at `/api/worker/*`) and the **open-source repository** (`https://github.com/lyrista/lyrista`, MIT). Pick one per prompt.
+Lyrista exposes two things you can build on: the **deployed app** (`NEXT_PUBLIC_SITE_URL`, API at `/api/worker/*`) and the **open-source repository** (`https://github.com/pichimail/lyrista`, MIT). Pick one per prompt.
 
 ## Prompt: stems API in a music app
 
@@ -14,8 +14,8 @@ Copy the whole block. Replace the two placeholders.
 ```text
 Build a "separate stems" feature for my music app using the Lyrista worker API.
 
-Deployed API base: https://YOUR-DEPLOYMENT.example.com/api/worker
-Repo (MIT, self-host reference): https://github.com/lyrista/lyrista
+Deployed API base: https://lyrista-lime.vercel.app/api/worker
+Repo (MIT, self-host reference): https://github.com/pichimail/lyrista
 
 Requirements:
 - POST {base}/jobs with multipart `file` and `model` (htdemucs_ft | htdemucs | htdemucs_6s),
@@ -33,8 +33,8 @@ Use fetch + EventSource only. No extra dependencies.
 ```text
 Add "transcribe to MIDI" to my DAW builder using Lyrista.
 
-API base: https://YOUR-DEPLOYMENT.example.com/api/worker
-Repo: https://github.com/lyrista/lyrista
+API base: https://lyrista-lime.vercel.app/api/worker
+Repo: https://github.com/pichimail/lyrista
 
 - POST {base}/midi with { job_id, stem, onset, frame, min_note_ms, pitch_bends } → .mid
 - GET  {base}/jobs/{id}/midi/{stem}.mid for the file; GET /api/keys/verify to test a key.
@@ -46,7 +46,7 @@ Repo: https://github.com/lyrista/lyrista
 
 ```bash
 # one command, from the repo
-git clone https://github.com/lyrista/lyrista && cd lyrista
+git clone https://github.com/pichimail/lyrista && cd lyrista
 docker compose up --build     # web :3000 · worker :8000 (internal) · valkey · postgres
 
 # then point any client at your deployment:
@@ -62,7 +62,7 @@ Wire Lyrista into my AI music creator:
 - Synced lyrics: POST /api/worker/lyrics { job_id } (LRCLIB under the hood) — show line-synced.
 - Speech with word timings (pronunciation/karaoke): POST /api/worker/jobs/{id}/stt.
 - Cover art: GET /api/worker/jobs/{id}/art · metadata: GET /api/worker/jobs/{id}/metadata.
-Base: https://YOUR-DEPLOYMENT.example.com · Repo: https://github.com/lyrista/lyrista (MIT).
+Base: https://lyrista-lime.vercel.app · Repo: https://github.com/pichimail/lyrista (MIT).
 ```
 
 ## BYOK
