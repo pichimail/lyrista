@@ -102,9 +102,9 @@ export const PAPERS: { authors: string; title: string; venue: string; href: stri
 ];
 
 export const TOUR: { id: string; label: string; src: string; alt: string; caption: string }[] = [
-  { id: "stems", label: "Stems", src: "/tour/stems.svg", alt: "Workspace showing four demo stems with waveforms, loop region and beat ruler", caption: "Solo, mute, loop, A/B against the source." },
-  { id: "options", label: "Options", src: "/tour/options.svg", alt: "Workspace new-job panel with isolate, passes, overlap and range options", caption: "Isolate a stem. Add passes. Process a slice." },
-  { id: "midi", label: "MIDI", src: "/tour/midi.svg", alt: "Workspace inspector with a piano roll and Basic Pitch settings", caption: "Explore MIDI notes and editing." },
-  { id: "studio", label: "Studio", src: "/tour/studio.svg", alt: "Studio timeline with stem tracks, a MIDI track, markers and the mixer", caption: "Arrange stems and MIDI on one timeline." },
-  { id: "inspector", label: "FX", src: "/tour/inspector.svg", alt: "Studio inspector with EQ, compressor, sends, clip fades and session effects", caption: "EQ, dynamics, sends, fades — rendered offline." },
+  { id: "stems", label: "Stems", src: "/tour/stems.jpg", alt: "Workspace showing six separated stems with waveforms, loop region and beat ruler", caption: "Solo, mute, loop, A/B against the source." },
+  { id: "options", label: "Options", src: "/tour/options.jpg", alt: "Workspace new-job panel with isolate, passes, overlap and range options", caption: "Isolate a stem. Add passes. Process a slice." },
+  { id: "midi", label: "MIDI", src: "/tour/midi.jpg", alt: "Workspace inspector with a piano roll and Basic Pitch settings", caption: "Tune thresholds, re-run in a second." },
+  { id: "studio", label: "Studio", src: "/tour/studio.jpg", alt: "Studio timeline with stem tracks, a MIDI track, markers and the mixer", caption: "Arrange stems and MIDI on one timeline." },
+  { id: "inspector", label: "FX", src: "/tour/inspector.jpg", alt: "Studio inspector with EQ, compressor, sends, clip fades and session effects", caption: "EQ, dynamics, sends, fades — rendered offline." },
 ];

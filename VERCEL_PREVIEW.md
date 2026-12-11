@@ -14,4 +14,3 @@ No full Next.js build or browser run was available in the packaging environment;
 
 Vercel hosts the browser-only preview: bundled demo audio and MIDI, browser DAW editing and native effects. Actual Demucs separation, Basic Pitch transcription and worker-backed export require the local CPU stack. No paid inference API is configured.
 
-The product tour uses bundled interface illustrations, not captured screenshots. Links open the real app.
