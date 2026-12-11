@@ -3,7 +3,7 @@ export const site = {
   url: process.env.NEXT_PUBLIC_SITE_URL ?? (process.env.VERCEL === "1" ? "https://lyrista-lime.vercel.app" : "http://localhost:3000"),
   description: "Self-hosted AI music studio. Demucs splits the stems, Basic Pitch writes the MIDI, a browser DAW puts it back together.",
   email: "hello@lyrista.app",
-  version: "2.2.0",
+  version: "2.0.0",
   repo: "https://github.com/pichimail/lyrista",
 };
 
@@ -17,7 +17,6 @@ export const primaryNav: NavLink[] = [
 ];
 
 export const secondaryNav: NavLink[] = [
-  { label: "Models", href: "/models" },
   { label: "Pricing", href: "/pricing" },
   { label: "Blog", href: "/blog" },
 ];
@@ -29,8 +28,6 @@ export const footerColumns: { title: string; links: NavLink[] }[] = [
       { label: "Workspace", href: "/workspace" },
       { label: "Studio", href: "/studio" },
       { label: "Features", href: "/features" },
-      { label: "Models", href: "/models" },
-      { label: "Use cases", href: "/use-cases" },
       { label: "Pricing", href: "/pricing" },
       { label: "Changelog", href: "/changelog" },
     ],

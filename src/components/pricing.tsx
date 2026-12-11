@@ -5,15 +5,15 @@ import Link from "next/link";
 import { useState } from "react";
 import { cn } from "@/lib/shared";
 
-/* CPU real-time factors measured in this repo (4 vCPU, 30 s clip, no GPU) — see lib/product.ts. */
+/* CPU real-time factors measured in this repo's sandbox (4 vCPU, 30 s clip). htdemucs_6s is an estimate. */
 const RTF: Record<string, { label: string; value: number; measured: boolean }> = {
-  htdemucs: { label: "htdemucs · fast", value: 0.75, measured: true },
+  htdemucs: { label: "htdemucs · fast", value: 0.96, measured: true },
   htdemucs_ft: { label: "htdemucs_ft · best", value: 3.46, measured: true },
-  htdemucs_6s: { label: "htdemucs_6s · 6 stems", value: 0.68, measured: true },
+  htdemucs_6s: { label: "htdemucs_6s · 6 stems", value: 1.0, measured: false },
 };
 
 const PLANS = [
-  { id: "self", name: "Self-hosted", monthly: 0, yearly: 0, minutes: Infinity, cta: "Read the guide", href: "/docs/self-hosting", points: ["Unlimited minutes", "All models and options", "Tunable Basic Pitch MIDI", "Studio FX + 24-bit export", "Your data stays local"] },
+  { id: "self", name: "Self-hosted", monthly: 0, yearly: 0, minutes: Infinity, cta: "Read the guide", href: "/docs/self-hosting", points: ["Unlimited minutes", "All three Demucs models", "Basic Pitch MIDI", "Studio + exports", "Your data stays local"] },
   { id: "creator", name: "Creator", monthly: 9, yearly: 90, minutes: 120, cta: "Join waitlist", href: "/signup?plan=creator", points: ["120 GPU minutes / month", "4- and 6-stem models", "MIDI + tempo/key", "7-day retention", "Email support"] },
   { id: "studio", name: "Studio", monthly: 24, yearly: 240, minutes: 600, cta: "Join waitlist", href: "/signup?plan=studio", points: ["600 GPU minutes / month", "Priority queue", "API access", "30-day retention", "Next-day support"] },
 ];

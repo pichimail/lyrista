@@ -3,28 +3,33 @@ title: Basic Pitch
 description: Polyphonic transcription by Spotify. Apache-2.0.
 ---
 
-## Options
+## Settings used
 
-| Field | Default | Range | Effect |
-| --- | --- | --- | --- |
-| `onset` | 0.5 | 0.05–0.95 | Confidence needed to start a note. Higher: fewer notes |
-| `frame` | 0.3 | 0.05–0.95 | Confidence needed to sustain a note. Higher: shorter notes |
-| `min_note_ms` | 58 | 10–1000 | Shortest note kept |
-| `pitch_bends` | false | — | Write pitch bends for slides and vibrato |
-| `min_hz`, `max_hz` | per stem | Hz | Overrides the stem's band |
+| Parameter | Value |
+| --- | --- |
+| Onset threshold | 0.5 |
+| Frame threshold | 0.3 |
+| Minimum note | 58 ms |
+| Bass range | 30–400 Hz |
+| Vocal range | 80–1100 Hz |
+| Tempo in file | detected BPM |
 
-Default bands: bass 30–400 Hz, vocals 80–1100 Hz, guitar 75–1400 Hz, others unrestricted.
-
-Measured on the demo's bass stem: defaults gave 141 notes; `onset 0.7, frame 0.5, min_note_ms 120` gave 41.
-
-## Output
-
-Written with `pretty_midi`: one instrument, the job's detected tempo, and a General MIDI program per stem (bass 33, voice 53, guitar 25, otherwise 0).
+The result is written with `pretty_midi`, one instrument per file, with a General MIDI program per stem (bass 33, voice 53, guitar 25, piano 0).
 
 ## Runtime
 
-On Python 3.10/Linux, Basic Pitch uses the TFLite runtime. Measured here: 0.62 s for a 30 s bass stem.
+On Python 3.10/Linux, Basic Pitch uses the TFLite runtime — small and fast. Measured here: 145 bass notes from 30 s in 1.5 s.
 
 <Callout tone="warn">
 Drums aren't pitched. Transcribing them works but produces noise.
 </Callout>
+
+## Tunable thresholds
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| Onset threshold | 0.5 | Higher, fewer note onsets |
+| Frame threshold | 0.3 | Higher, shorter notes |
+| Minimum note length | 58 ms | Drops very short notes |
+
+Set them in the Workspace under a stem's menu → **Transcribe options**, or send them to `POST /midi`.

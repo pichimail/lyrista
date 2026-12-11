@@ -5,10 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Dialog } from "radix-ui";
-import { logOut } from "@/app/actions/auth";
 import { cn } from "@/lib/shared";
 import { footerColumns, primaryNav, secondaryNav } from "@/lib/site";
 import { LogoMark } from "./icons";
+import { UserMenu } from "./user-menu";
 
 export function HeaderClient() {
   const pathname = usePathname();
@@ -16,8 +16,8 @@ export function HeaderClient() {
   useEffect(() => {
     let alive = true;
     fetch("/api/me", { cache: "no-store" })
-      .then((r) => r.json() as Promise<{ user: { name: string; email: string } | null }>)
-      .then((j) => alive && setUser(j.user ?? null))
+      .then((r) => (r.ok ? r.json() : { user: null }))
+      .then((j: { user: { name: string; email: string } | null }) => alive && setUser(j.user))
       .catch(() => undefined);
     return () => {
       alive = false;
@@ -116,17 +116,14 @@ export function HeaderClient() {
               {l.label}
             </Link>
           ))}
-          {user ? (
-            <form action={logOut} className="hidden lg:block">
-              <button className="rounded-md px-2 py-1.5 text-[13px] opacity-75 transition-opacity hover:opacity-100" title={user.email}>
-                Log out
-              </button>
-            </form>
-          ) : (
-            <Link href="/login" className={cn("hidden rounded-md px-2 py-1.5 text-[13px] transition-opacity hover:opacity-100 lg:block", active("/login") ? "opacity-100" : "opacity-75")}>
+          <span className="hidden lg:block">
+            <UserMenu />
+          </span>
+          {!user ? (
+            <Link href="/login" className={cn("rounded-md px-2 py-1.5 text-[13px] transition-opacity hover:opacity-100 lg:hidden", active("/login") ? "opacity-100" : "opacity-75")}>
               Log in
             </Link>
-          )}
+          ) : null}
           <Link href="/workspace" className="btn btn-glass btn-sm sm:h-9 sm:px-3.5 sm:text-[13px]">
             <span className="sm:hidden">Open</span>
             <span className="hidden sm:inline">Open Workspace</span>

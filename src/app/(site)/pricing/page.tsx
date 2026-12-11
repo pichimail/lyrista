@@ -1,37 +1,22 @@
 import type { Metadata } from "next";
-import { Check, Plus } from "lucide-react";
-import { CtaBand, SpecTable } from "@/components/marketing";
+import { Check } from "lucide-react";
 import { PricingTable } from "@/components/pricing";
+import { Faq } from "@/components/faq";
 import { Container, PageHeader } from "@/components/ui";
-import { BENCH_MACHINE, MODEL_FACTS } from "@/lib/product";
 
 export const metadata: Metadata = { title: "Pricing", description: "Self-host Lyrista for free. Hosted GPU plans are on a waitlist." };
 
 const ROWS: [string, string, string, string][] = [
   ["Demucs 4-stem (fast, fine-tuned)", "yes", "yes", "yes"],
   ["Demucs 6-stem", "yes", "yes", "yes"],
-  ["Isolate · passes · overlap · range", "yes", "yes", "yes"],
-  ["Basic Pitch MIDI, tunable", "yes", "yes", "yes"],
-  ["Tempo · key · beats · loudness", "yes", "yes", "yes"],
-  ["Mix export: pitch + tempo", "yes", "yes", "yes"],
-  ["WAV · FLAC · MP3", "yes", "yes", "yes"],
-  ["Studio: FX, 24-bit, MIDI export", "yes", "yes", "yes"],
+  ["Basic Pitch MIDI", "yes", "yes", "yes"],
+  ["Tempo + key", "yes", "yes", "yes"],
   ["URL import (yt-dlp)", "Config flag", "—", "—"],
+  ["Studio mixdown WAV / MP3", "yes", "yes", "yes"],
   ["Minutes / month", "Unlimited", "120", "600"],
   ["Queue", "Your hardware", "Shared GPU", "Priority GPU"],
   ["Retention", "JOB_TTL_HOURS", "7 days", "30 days"],
   ["API", "Full", "—", "yes"],
-];
-
-const mins = (s: number) => (s < 90 ? `${Math.round(s)} s` : `${(s / 60).toFixed(1)} min`);
-const HARDWARE = MODEL_FACTS.map((m) => [m.id, `${m.seconds} s`, mins((m.seconds / 30) * 240), `${m.weightsMb} MB`, m.use]);
-
-const FAQ = [
-  ["Is self-hosting really free?", "Yes. MIT-licensed code, open models, no usage limits, no telemetry."],
-  ["When do hosted plans start?", "No date yet. Joining the waitlist creates an account and nothing else. No card is collected."],
-  ["What counts as a minute?", "One minute of input audio per job. Passes and model choice don't change it."],
-  ["Can I switch between hosted and self-hosted?", "Same code and API on both. Point WORKER_URL wherever you like."],
-  ["Do you train on my audio?", "No. Files are processed, kept until the job expires, then deleted."],
 ];
 
 export default function PricingPage() {
@@ -41,7 +26,6 @@ export default function PricingPage() {
       <section className="bg-paper-tex py-14 sm:py-20">
         <Container>
           <PricingTable />
-
           <section aria-labelledby="compare-title" className="mt-20">
             <h2 id="compare-title" className="font-serif text-[2rem] leading-none">
               Compare
@@ -77,36 +61,27 @@ export default function PricingPage() {
               </table>
             </div>
           </section>
-
-          <section aria-labelledby="hardware-title" className="mt-20">
-            <h2 id="hardware-title" className="font-serif text-[2rem] leading-none">
-              What your hardware can do
-            </h2>
-            <p className="tnum mt-2 font-mono text-[11px] text-ink-500">Measured: {BENCH_MACHINE}. The 4-minute column is scaled from it.</p>
-            <div className="mt-6">
-              <SpecTable head={["Model", "30 s clip", "4 min song", "Weights", "Use for"]} rows={HARDWARE} />
-            </div>
-          </section>
-
-          <section aria-labelledby="pfaq-title" className="mt-20 grid gap-8 lg:grid-cols-[minmax(0,0.6fr)_minmax(0,1.4fr)]">
-            <h2 id="pfaq-title" className="font-serif text-[2rem] leading-none">
-              Billing questions
-            </h2>
-            <div className="border-t border-line">
-              {FAQ.map(([q, a]) => (
-                <details key={q} className="group border-b border-line">
-                  <summary className="flex items-center justify-between gap-6 py-4 text-[15px] font-medium">
-                    {q}
-                    <Plus className="h-4 w-4 shrink-0 opacity-60 transition-transform duration-200 group-open:rotate-45" />
-                  </summary>
-                  <p className="max-w-2xl pb-5 text-[14.5px] leading-relaxed text-ink-600">{a}</p>
-                </details>
-              ))}
-            </div>
-          </section>
         </Container>
       </section>
-      <CtaBand title="One command to start." />
+      <section className="bg-paper-tex pb-20 sm:pb-28" aria-labelledby="included-title">
+        <Container>
+          <h2 id="included-title" className="font-serif text-[2rem] leading-none">
+            In every plan
+          </h2>
+          <ul className="mt-6 grid gap-x-8 gap-y-2 border-t border-line pt-6 text-[14px] text-ink-800 sm:grid-cols-2 lg:grid-cols-3">
+            {["4- and 6-stem Demucs", "Basic Pitch MIDI", "Tempo and key", "Studio with FX and meters", "WAV, MP3 and .mid exports", "Project files", "Full API", "MIT source", "No tracking"].map((x) => (
+              <li key={x} className="flex items-center gap-2.5">
+                <Check className="h-4 w-4 shrink-0 text-crimson-700" />
+                {x}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-20 grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)]">
+            <h2 className="font-serif text-[2rem] leading-none">Questions</h2>
+            <Faq />
+          </div>
+        </Container>
+      </section>
     </>
   );
 }

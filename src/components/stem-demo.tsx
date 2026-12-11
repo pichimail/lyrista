@@ -64,12 +64,14 @@ export function StemDemo() {
   }, [player]);
 
   useEffect(() => {
-    player.setOriginal(source === "mix");
+    for (const s of STEMS) player.setMix(s, { volume: source === "mix" ? 0 : 1 });
+    player.setMix("mix", { volume: source === "mix" ? 1 : 0 });
   }, [source, player]);
 
   const attach = (name: string) => (el: HTMLAudioElement | null) => {
     if (!el || els[name] === el) return;
     player.attach(name, el);
+    if (name === "mix") player.setMix("mix", { volume: 0 });
     setEls((prev) => ({ ...prev, [name]: el }));
   };
 
@@ -127,7 +129,7 @@ export function StemDemo() {
   const rollPanel = (
     <div className="flex h-full flex-col">
       <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-line-dark px-3">
-        <span className="font-mono text-eyebrow uppercase text-cream-100/50">MIDI · Demo</span>
+        <span className="font-mono text-eyebrow uppercase text-cream-100/50">MIDI · Authored demo</span>
         <Segmented
           label="Transcribed stem"
           value={roll}

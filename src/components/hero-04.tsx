@@ -74,7 +74,7 @@ function RingRecord({ images, onLabel }: { images: string[]; onLabel: () => void
         {Array.from({ length: CARD_COUNT }, (_, i) => (
           <div key={i} className="ring-card" style={{ "--a": `${(360 / CARD_COUNT) * i}deg` } as CSSProperties}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={images[i % images.length]} alt="" draggable={false} loading={i < 12 ? "eager" : "lazy"} decoding="async" />
+            <img src={images[i % images.length]} alt="" draggable={false} onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} loading={i < 12 ? "eager" : "lazy"} decoding="async" />
           </div>
         ))}
         <div className="vinyl" />

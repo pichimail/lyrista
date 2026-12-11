@@ -6,50 +6,47 @@ description: A multitrack timeline in the browser, powered by Tone.js.
 ## Import
 
 - From the Workspace: **Open in Studio** loads every stem and any transcribed MIDI.
-- From disk: audio or `.mid` files. Local files never leave the browser.
-- **Session** menu: new, open, save (`.lyrista.json`), rename, add tracks.
-
-<Callout>
-Sessions store references, not audio. Workspace stems reload from the worker; local files show "file not loaded" until you import them again.
-</Callout>
+- From disk: drop audio or `.mid` files onto the timeline. Local files never leave the browser.
 
 ## Editing
 
-- Drag to move, in time and between tracks of the same kind. Drag edges to trim.
-- Snap: bar, 1/4, 1/8, 1/16, or free.
-- <Kbd>S</Kbd> split, <Kbd>Q</Kbd> quantize MIDI, arrows nudge, right-click for more.
-- <Kbd>M</Kbd> drops a marker; click one to jump, double-click to remove.
-- Shift-drag the ruler to set a loop.
+- Drag clips to move; drag edges to trim.
+- Snap to bar, beat, 1/8 or 1/16 — or off.
+- <Kbd>S</Kbd> splits the selected clip at the playhead; <Kbd>Q</Kbd> quantizes a MIDI clip.
+- Undo with <Kbd>Ctrl</Kbd>+<Kbd>Z</Kbd>.
 
-## Signal chain
+## Mixer
 
-```text
-clip gain · fades · reverse
-   └─▶ track: EQ3 ─▶ compressor ─▶ gain · pan · mute · solo ─┬─▶ master
-                                                             ├─▶ reverb send
-                                                             └─▶ delay send (dotted 1/8)
-master: gain ─▶ limiter (−1 dB) ─▶ out, with a stereo meter
-```
-
-## Inspector
-
-| Section | Controls |
-| --- | --- |
-| Track | name, colour, waveform (MIDI), EQ low/mid/high, compressor, reverb send, delay send |
-| Clip | gain, fade in, fade out, reverse |
-| Session FX | reverb time, delay feedback, master gain, limiter, metronome |
-
-## Timing
-
-Metronome (<Kbd>C</Kbd>), tap tempo, and a position display that toggles between time and bars.
+Per track: gain, pan, mute, solo. MIDI tracks play through a polyphonic synth.
 
 ## Export
 
-| Option | Values |
-| --- | --- |
-| Format | WAV 16-bit, WAV 24-bit, MP3 |
-| Range | everything, or the loop |
-| Normalize | peak to −1 dBFS |
-| Target | mixdown, selected track, all tracks, MIDI file |
+- **Mixdown WAV** renders offline with `Tone.Offline` — no worker needed.
+- **MP3** sends the WAV to the worker's `/convert` (ffmpeg). If the worker is offline, the menu says so.
+- Per-track export renders a single track the same way.
 
-WAV renders offline with `Tone.Offline` using the same chain as playback. MP3 sends the WAV to the worker's `/convert`; if the worker is offline the dialog says so.
+Projects autosave to local storage.
+
+## FX
+
+The **FX** tab has one row per track: low-pass, high-pass, reverb send, delay send. Changes apply live, and are included in every export.
+
+## Meters
+
+Each mixer strip has a level meter; the transport shows the master meter and master gain.
+
+## Clip panel
+
+Select a clip to set gain, fade in, fade out, rate (audio) or transpose (MIDI).
+
+## Piano roll
+
+Click empty space to add a note, click a note to remove it. Edits are quantised to 1/16 and undoable.
+
+## Metronome and zoom
+
+<Kbd>M</Kbd> toggles the click. The fit button zooms the timeline to the whole session.
+
+## Project files
+
+The project menu renames, starts a new project, and exports or imports a `.lyrista.json` file. Projects autosave in the browser.

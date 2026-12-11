@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ContactForm } from "@/components/forms";
 import { Container, PageHeader } from "@/components/ui";
 
@@ -29,6 +30,24 @@ export default function ContactPage() {
                   </a>
                 </li>
               ))}
+            </ul>
+            <p className="mt-10 font-mono text-eyebrow uppercase text-ink-500">Before you write</p>
+            <ul className="mt-4 space-y-2 text-[14px] text-ink-700">
+              <li>
+                <Link href="/docs/troubleshooting" className="underline underline-offset-2">
+                  Something broke
+                </Link>
+              </li>
+              <li>
+                <Link href="/docs/self-hosting" className="underline underline-offset-2">
+                  Setup questions
+                </Link>
+              </li>
+              <li>
+                <Link href="/security" className="underline underline-offset-2">
+                  Report a vulnerability
+                </Link>
+              </li>
             </ul>
           </aside>
         </Container>

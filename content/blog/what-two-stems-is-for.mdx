@@ -1,0 +1,21 @@
+---
+title: What two-stems is for
+description: One target and everything else, from a single Demucs flag.
+date: 2026-12-09
+tags: [demucs, workflow]
+author: Lyrista
+---
+
+Demucs can skip the full split. With `--two-stems vocals` it writes two files: `vocals.wav` and `no_vocals.wav`.
+
+## When it helps
+
+- **Karaoke** — the backing track, minus the singer.
+- **Practice** — play along to drums + everything else.
+- **Quick checks** — one pass, half the files to manage.
+
+## Cost
+
+The model still runs in full. You save disk and clicks, not compute. On the 30 s reference clip `htdemucs` finished in about 29 s either way.
+
+Pick the target in the Workspace under **Options → Two stems**.

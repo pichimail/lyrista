@@ -1,10 +1,9 @@
 "use client";
 
 /* Lyrista UI kit — Radix primitives, hairline borders, ghost layers, 4–6% hovers. */
-import { Check, ChevronDown, ChevronRight, Minus, Plus, X } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, X } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
-import { ContextMenu as CM, Dialog as D, DropdownMenu as DM, Popover as PO, Select as S, Slider as SL, Switch as SW, Tabs as T, ToggleGroup as TG, Tooltip as TT } from "radix-ui";
-import { useRef } from "react";
+import { ContextMenu as CM, Dialog as D, DropdownMenu as DM, Select as S, Slider as SL, Tabs as T, ToggleGroup as TG, Tooltip as TT } from "radix-ui";
 import { cn } from "@/lib/shared";
 
 /* ---------------------------------------------------------------- buttons */
@@ -74,7 +73,7 @@ export function Select({ value, onValueChange, options, label, className, disabl
       <S.Trigger
         aria-label={label}
         className={cn(
-          "inline-flex h-8 min-w-0 items-center justify-between gap-2 rounded-control border border-line-dark-strong px-2.5 text-[12.5px] text-cream-100 outline-none transition-colors hover:bg-white/[0.04] focus-visible:border-line-dark-strong disabled:opacity-40",
+          "inline-flex h-8 min-w-0 items-center justify-between gap-2 rounded-control border border-line-dark-strong px-2.5 text-[12.5px] text-cream-100 outline-none transition-colors hover:bg-white/[0.04] focus-visible:border-ember-400 disabled:opacity-40",
           className,
         )}
       >
@@ -337,123 +336,4 @@ export function Dot({ tone }: { tone: "ok" | "warn" | "bad" | "idle" }) {
 
 export function Kbd({ children }: { children: ReactNode }) {
   return <kbd className="kbd">{children}</kbd>;
-}
-
-/* ------------------------------------------------------- popover + inputs */
-
-export function Pop({ trigger, children, align = "end", className }: { trigger: ReactNode; children: ReactNode; align?: "start" | "end" | "center"; className?: string }) {
-  return (
-    <PO.Root>
-      <PO.Trigger asChild>{trigger}</PO.Trigger>
-      <PO.Portal>
-        <PO.Content align={align} sideOffset={6} collisionPadding={8} className={cn("z-[80] w-64 rounded-[10px] border border-line-dark-strong bg-ink-850 p-3 text-[12.5px] text-cream-100 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.7)] outline-none", className)}>
-          {children}
-        </PO.Content>
-      </PO.Portal>
-    </PO.Root>
-  );
-}
-
-export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
-  return (
-    <SW.Root checked={checked} onCheckedChange={onChange} aria-label={label} className="relative h-[18px] w-8 shrink-0 rounded-full border border-line-dark-strong outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ember-400 data-[state=checked]:border-cream-100 data-[state=checked]:bg-cream-100">
-      <SW.Thumb className="block h-3 w-3 translate-x-[2px] rounded-full bg-cream-100/70 transition-transform data-[state=checked]:translate-x-[15px] data-[state=checked]:bg-ink-900" />
-    </SW.Root>
-  );
-}
-
-export function Stepper({ value, onChange, min, max, step = 1, label, format }: { value: number; onChange: (v: number) => void; min: number; max: number; step?: number; label: string; format?: (v: number) => string }) {
-  const set = (v: number) => onChange(Math.min(max, Math.max(min, Math.round(v / step) * step)));
-  const btn = "grid h-full w-7 place-items-center text-cream-100/60 transition-colors hover:bg-white/[0.06] hover:text-cream-50 disabled:opacity-30";
-  return (
-    <div role="group" aria-label={label} className="inline-flex h-8 items-stretch overflow-hidden rounded-control border border-line-dark-strong">
-      <button type="button" aria-label={`Decrease ${label}`} disabled={value <= min} onClick={() => set(value - step)} className={btn}>
-        <Minus className="h-3 w-3" />
-      </button>
-      <span className="tnum grid min-w-[3.4rem] place-items-center border-x border-line-dark px-1.5 font-mono text-[11.5px]" aria-live="polite">
-        {format ? format(value) : value}
-      </span>
-      <button type="button" aria-label={`Increase ${label}`} disabled={value >= max} onClick={() => set(value + step)} className={btn}>
-        <Plus className="h-3 w-3" />
-      </button>
-    </div>
-  );
-}
-
-/** Label · control · value — the one row layout used by every options panel. */
-/** Minimal circular knob: drag vertically, arrow keys for fine steps. Ghost on OLED. */
-export function Knob({ value, onChange, min = 0, max = 1, label, format, size = 34 }: { value: number; onChange: (v: number) => void; min?: number; max?: number; label: string; format?: (v: number) => string; size?: number }) {
-  const drag = useRef<{ y: number; v: number } | null>(null);
-  const norm = (value - min) / (max - min);
-  const set = (n: number) => onChange(Math.min(max, Math.max(min, min + Math.min(1, Math.max(0, n)) * (max - min))));
-  const sweep = 270;
-  const start = 135;
-  const angle = start + norm * sweep;
-  const r = size / 2 - 3;
-  const c = size / 2;
-  const pt = (a: number) => [c + r * Math.cos((a * Math.PI) / 180), c + r * Math.sin((a * Math.PI) / 180)];
-  const arc = (from: number, to: number) => {
-    const [x1, y1] = pt(from);
-    const [x2, y2] = pt(to);
-    const large = Math.abs(to - from) > 180 ? 1 : 0;
-    return `M ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2}`;
-  };
-  return (
-    <div
-      role="slider"
-      tabIndex={0}
-      aria-label={label}
-      aria-valuemin={min}
-      aria-valuemax={max}
-      aria-valuenow={Number(value.toFixed(3))}
-      aria-valuetext={format ? format(value) : String(value)}
-      onPointerDown={(e) => {
-        drag.current = { y: e.clientY, v: norm };
-        e.currentTarget.setPointerCapture(e.pointerId);
-      }}
-      onPointerMove={(e) => {
-        if (!drag.current) return;
-        set(drag.current.v + (drag.current.y - e.clientY) / 140);
-      }}
-      onPointerUp={(e) => {
-        drag.current = null;
-        if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-      }}
-      onPointerCancel={(e) => {
-        drag.current = null;
-      }}
-      onKeyDown={(e) => {
-        const step = (max - min) / 40;
-        if (e.key === "ArrowUp" || e.key === "ArrowRight") {
-          e.preventDefault();
-          onChange(Math.min(max, value + step));
-        }
-        if (e.key === "ArrowDown" || e.key === "ArrowLeft") {
-          e.preventDefault();
-          onChange(Math.max(min, value - step));
-        }
-      }}
-      className="group relative grid cursor-ns-resize touch-none place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ember-400"
-      style={{ width: size, height: size }}
-      title={format ? `${label}: ${format(value)}` : label}
-    >
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
-        <path d={arc(start, start + sweep)} fill="none" stroke="#262626" strokeWidth="2.5" strokeLinecap="round" />
-        {norm > 0.002 ? <path d={arc(start, angle)} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" /> : null}
-        <circle cx={c} cy={c} r={r - 4} fill="#121212" stroke="#262626" />
-        <line x1={c} y1={c} x2={c + (r - 6) * Math.cos((angle * Math.PI) / 180)} y2={c + (r - 6) * Math.sin((angle * Math.PI) / 180)} stroke="#f5f5f5" strokeWidth="1.6" strokeLinecap="round" />
-      </svg>
-      {format ? <span className="tnum pointer-events-none absolute -bottom-3.5 font-mono text-[9px] text-cream-100/55">{format(value)}</span> : null}
-    </div>
-  );
-}
-
-export function Param({ label, value, children, className }: { label: string; value?: ReactNode; children: ReactNode; className?: string }) {
-  return (
-    <div className={cn("grid min-h-7 grid-cols-[4.2rem_minmax(0,1fr)_auto] items-center gap-2.5", className)}>
-      <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-cream-100/45">{label}</span>
-      <div className="flex min-w-0 items-center">{children}</div>
-      <span className="tnum min-w-[2.6rem] text-right font-mono text-[10.5px] text-cream-100/60">{value}</span>
-    </div>
-  );
 }

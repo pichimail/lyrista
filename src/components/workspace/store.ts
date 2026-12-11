@@ -6,10 +6,7 @@ import type { Health, Job } from "@/lib/worker-client";
 
 export type JobRef = { id: string; name: string; model: string; createdAt: number };
 export type MidiState = { status: "running" | "done" | "error"; error?: string };
-export type MidiOpts = { onset: number; frame: number; minNote: number; bends: boolean };
 export type Tab = "new" | "jobs" | "stems" | "midi";
-
-export const MIDI_DEFAULTS: MidiOpts = { onset: 0.5, frame: 0.3, minNote: 58, bends: false };
 
 type State = {
   health: Health | null | undefined;
@@ -20,7 +17,7 @@ type State = {
   labels: Record<string, string>;
   hidden: Record<string, boolean>;
   midi: Record<string, MidiState>;
-  midiOpts: MidiOpts;
+  midiOpts: { onset: number; frame: number; minLen: number };
   focusStem: string | null;
   time: number;
   tab: Tab;
@@ -36,7 +33,7 @@ type State = {
   setLabel: (key: string, label: string) => void;
   setHidden: (key: string, hidden: boolean) => void;
   setMidi: (key: string, s: MidiState) => void;
-  setMidiOpts: (patch: Partial<MidiOpts>) => void;
+  setMidiOpts: (o: { onset: number; frame: number; minLen: number }) => void;
   setFocusStem: (stem: string | null) => void;
   setTime: (t: number) => void;
   setTab: (t: Tab) => void;
@@ -54,7 +51,7 @@ export const useWorkspace = create<State>()(
       labels: {},
       hidden: {},
       midi: {},
-      midiOpts: MIDI_DEFAULTS,
+      midiOpts: { onset: 0.5, frame: 0.3, minLen: 58 },
       focusStem: null,
       time: 0,
       tab: "new",
@@ -86,20 +83,12 @@ export const useWorkspace = create<State>()(
       setLabel: (key, label) => set((s) => ({ labels: { ...s.labels, [key]: label } })),
       setHidden: (key, hidden) => set((s) => ({ hidden: { ...s.hidden, [key]: hidden } })),
       setMidi: (key, m) => set((s) => ({ midi: { ...s.midi, [key]: m } })),
-      setMidiOpts: (patch) => set((s) => ({ midiOpts: { ...s.midiOpts, ...patch } })),
+      setMidiOpts: (midiOpts) => set({ midiOpts }),
       setFocusStem: (focusStem) => set({ focusStem }),
       setTime: (time) => set({ time }),
       setTab: (tab) => set({ tab }),
       setAccount: (account) => set({ account }),
     }),
-    {
-      name: "lyrista:jobs",
-      skipHydration: true,
-      partialize: (s) => ({ history: s.history, labels: s.labels, hidden: s.hidden, midiOpts: s.midiOpts }),
-      merge: (persisted, current) => {
-        const p = (persisted ?? {}) as Partial<State>;
-        return { ...current, ...p, midiOpts: { ...MIDI_DEFAULTS, ...(p.midiOpts ?? {}) } };
-      },
-    },
+    { name: "lyrista:jobs", skipHydration: true, partialize: (s) => ({ history: s.history, labels: s.labels, hidden: s.hidden, midiOpts: s.midiOpts }) },
   ),
 );

@@ -1,57 +1,53 @@
 ---
 title: Workspace
-description: Upload, separate, listen, transcribe, export.
+description: Upload, separate, transcribe, download.
 ---
 
 ## Input
 
-- **Files** — one or many. Anything ffmpeg decodes, normalised to 44.1 kHz stereo WAV.
-- **URL** — only when the worker has `ENABLE_YTDLP=true`. Otherwise the field says so.
-- **Model** — `htdemucs_ft` (best), `htdemucs` (fast), `htdemucs_6s` (guitar and piano).
-
-## Options
-
-| Option | Range | Effect |
-| --- | --- | --- |
-| Isolate | any stem | Two files: that stem, and everything else (`instrumental` for vocals, `backing` otherwise) |
-| Passes | 1, 2, 4 | Shift-averaged passes. Time scales linearly |
-| Overlap | 0.10–0.50 | Overlap between segments |
-| Range | `m:ss` to `m:ss` | Process a slice |
+- **Drop a file** — anything ffmpeg decodes. It's normalised to 44.1 kHz stereo WAV.
+- **Paste a URL** — only when the worker has `ENABLE_YTDLP=true`. Otherwise the field says so.
+- **Model** — `htdemucs_ft` (best), `htdemucs` (fast) or `htdemucs_6s` (adds guitar and piano).
 
 ## Progress
 
-Every number comes from the worker: queue position, stage, percent, ETA. Separation progress is parsed from Demucs' own bars — one per model in the bag, per pass.
+Every number is from the worker: queue position, stage (`normalizing`, `separating`, `analyzing`, `finishing`), percent and ETA. Separation progress is parsed from Demucs' own progress bars, one per model in the bag.
 
-## Listening
+## Results
 
-- Solo, mute and gain per stem. <Kbd>1</Kbd>–<Kbd>6</Kbd> solo by number.
-- **Original** — A/B against the source. <Kbd>O</Kbd>
-- **Loop** — <Kbd>{"["}</Kbd> in, <Kbd>{"]"}</Kbd> out, <Kbd>L</Kbd> on or off.
-- **Speed** — 0.5–1.5×, pitch preserved.
-- **Beat ruler** — ticks from the detected beat grid; click to seek.
-
-## Mix export
-
-**Mix** renders the audible stems on the worker with ffmpeg, using the current mute, solo and gain.
-
-| Control | Range |
-| --- | --- |
-| Pitch | ±12 semitones |
-| Tempo | 50–150% |
-| Format | WAV, FLAC, MP3 |
+- Waveforms from precomputed peaks; click or drag to seek.
+- Per stem: play, **solo**, **mute**, gain.
+- Tempo and key from librosa.
+- Downloads: single stems (WAV/MP3), all stems as a zip, all MIDI as a zip.
 
 ## MIDI
 
-Press the wand on a stem to run Basic Pitch. The gear in the inspector sets onset, frame, minimum note and pitch bends; **Re-run** applies them to the current stem.
-
-## Downloads
-
-Single stems or zips in WAV, FLAC or MP3. MIDI as `.mid` or zipped.
+Press the wand on a stem to run Basic Pitch. The piano roll appears in the inspector; the `.mid` is ready to download or open in Studio.
 
 ## Context menu
 
-Right-click, <Kbd>Shift</Kbd>+<Kbd>F10</Kbd>, or long-press: Play, Download, Rename, Transcribe to MIDI, Open in Studio, Remove.
+Right-click, press <Kbd>Shift</Kbd>+<Kbd>F10</Kbd>, or long-press on touch: Play, Download, Rename, Transcribe to MIDI, Open in Studio, Remove.
 
 ## History
 
-Your job list lives in local storage. Log in to sync it. Audio stays on the worker until the job expires.
+Your job list lives in local storage. Log in to sync it across devices. Audio stays on the worker until the job expires.
+
+## Options
+
+| Option | Values | Effect |
+| --- | --- | --- |
+| Shifts | 0, 1, 2, 4 | Random time shifts per pass. More shifts, cleaner edges, more time. 1 is Demucs' default. |
+| Overlap | 0.25, 0.5, 0.75 | Chunk overlap. Applies when shifts > 0. |
+| Two stems | off, vocals, drums, bass, other | Writes `target` + `no_target` instead of all stems. |
+
+## Batch
+
+Drop several files and press **Queue N**. They upload one after another and share the worker queue. The job list shows position and progress for each.
+
+## Result tools
+
+- **Original** lane — the normalised input, muted by default. Solo it to A/B against the stems.
+- **All MIDI** — transcribes every stem that has no MIDI yet, in order.
+- **Select** — tick stems, then download just those as a WAV or MP3 zip.
+- **Transcribe options** — onset threshold, frame threshold and minimum note length, applied per stem.
+- **Search** and **Clear finished** in the job list.

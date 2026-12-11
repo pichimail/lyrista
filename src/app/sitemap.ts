@@ -4,7 +4,7 @@ import { site } from "@/lib/site";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
-  const pages = ["", "/workspace", "/studio", "/features", "/models", "/use-cases", "/pricing", "/about", "/contact", "/blog", "/docs", "/changelog", "/status", "/login", "/signup", "/terms", "/privacy", "/cookies", "/security"];
+  const pages = ["", "/workspace", "/studio", "/features", "/pricing", "/about", "/contact", "/blog", "/docs", "/changelog", "/status", "/login", "/signup", "/terms", "/privacy", "/cookies", "/security"];
   const posts = await getPosts();
   return [
     ...pages.map((p) => ({ url: `${site.url}${p}`, lastModified: now, priority: p === "" ? 1 : 0.6 })),

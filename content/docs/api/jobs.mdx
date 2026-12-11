@@ -6,22 +6,10 @@ description: Create, follow and collect separation jobs.
 ## Create
 
 ```bash
-curl -F file=@song.flac -F model=htdemucs_ft \
-     -F two_stems=vocals -F shifts=2 -F start=30 -F end=90 \
-     $WORKER_URL/jobs
+curl -F file=@song.flac -F model=htdemucs_ft $WORKER_URL/jobs
 ```
 
-| Field | Default | Notes |
-| --- | --- | --- |
-| `file` or `url` | — | Exactly one |
-| `model` | `DEMUCS_DEFAULT_MODEL` | `htdemucs_ft`, `htdemucs`, `htdemucs_6s` |
-| `name` | file name | Display name |
-| `two_stems` | — | Isolate one stem |
-| `shifts` | 1 | 1–5 |
-| `overlap` | 0.25 | 0.10–0.50 |
-| `start`, `end` | — | Seconds; at least 1 s apart |
-
-Returns `201` with the job.
+Fields: `file` *or* `url`, `model` (default `DEMUCS_DEFAULT_MODEL`), optional `name`. Returns `201` with the job.
 
 ## Follow
 
@@ -39,34 +27,37 @@ Events: `update` (full job JSON on every change), `gone` (expired). The stream c
 
 ```json
 {
-  "id": "915ce5b5bbb2",
+  "id": "cc7d445097be",
   "status": "done",
+  "stage": "done",
   "progress": 1.0,
+  "eta_seconds": null,
   "position": 0,
-  "model": "htdemucs_6s",
-  "options": { "shifts": 1, "overlap": 0.25, "two_stems": null, "start": null, "end": null },
+  "model": "htdemucs_ft",
   "device": "cpu",
   "result": {
     "duration": 30.0,
-    "stems": ["vocals", "drums", "bass", "guitar", "piano", "other"],
-    "separation_seconds": 20.3,
+    "stems": ["vocals", "drums", "bass", "other"],
+    "separation_seconds": 103.7,
     "bpm": 99.4,
-    "beats": 49,
     "key": "G major",
-    "key_confidence": 0.802,
-    "lufs": -12.1,
-    "peak_db": -0.5
+    "key_confidence": 0.802
   },
-  "midi": { "bass": { "notes": 141, "seconds": 0.62 } }
+  "midi": { "bass": { "notes": 145, "seconds": 1.52 } }
 }
 ```
 
 ## Collect
 
 ```bash
-curl -o vocals.flac "$WORKER_URL/jobs/$ID/stems/vocals?format=flac"
-curl -o bundle.zip  "$WORKER_URL/jobs/$ID/download.zip?format=mp3&include=stems,midi"
-curl "$WORKER_URL/jobs/$ID/beats"
+curl -o vocals.wav "$WORKER_URL/jobs/$ID/stems/vocals?format=wav"
+curl -o bundle.zip "$WORKER_URL/jobs/$ID/download.zip?format=mp3&include=stems,midi"
 ```
 
 Stem files support HTTP range requests, so `<audio>` can seek.
+
+## Options
+
+`POST /jobs` also accepts `shifts` (0–5), `overlap` (0–0.99) and `two_stems` (`vocals`, `drums`, `bass`, `other` or empty). They are echoed back in `job.options`.
+
+`GET /jobs/{id}/download.zip` accepts `stems=vocals,bass` to bundle a subset. `GET /jobs/{id}/stems/mix` returns the normalised input.

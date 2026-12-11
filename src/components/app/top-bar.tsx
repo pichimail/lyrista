@@ -7,7 +7,7 @@ import { getHealth, type Health } from "@/lib/worker-client";
 import { cn } from "@/lib/shared";
 import { LogoMark } from "../icons";
 import { Dot, Tip } from "../kit";
-import { UserMenu } from "./user-menu";
+import { UserMenu } from "../user-menu";
 
 export function useWorkerHealth(intervalMs = 15000) {
   const [health, setHealth] = useState<Health | null | undefined>(undefined);
@@ -28,9 +28,9 @@ export function useWorkerHealth(intervalMs = 15000) {
 }
 
 export function WorkerPill({ health }: { health: Health | null | undefined }) {
-  const label = health === undefined ? "Checking worker" : health ? `${health.device.toUpperCase()} · ${health.queue === "redis" ? "RQ" : "local"}${health.queued ? ` · ${health.queued}` : ""}` : "Worker offline";
+  const label = health === undefined ? "Checking worker" : health ? `${health.device.toUpperCase()} · ${health.queue === "redis" ? "RQ" : "local queue"}${health.queued ? ` · ${health.queued} queued` : ""}` : "Worker offline";
   return (
-    <Tip label={health ? `Worker v${health.version} · yt-dlp ${health.ytdlp ? "on" : "off"} · STT ${health.stt ? "on" : "off"} · lyrics ${health.lyrics ? "on" : "off"}` : "Start it: docker compose up"}>
+    <Tip label={health ? `Worker v${health.version} · max ${Math.round(health.max_duration_seconds / 60)} min · ${health.max_upload_mb} MB` : "Start it: docker compose up"}>
       <Link href="/status" className="hidden h-7 items-center gap-2 rounded-full border border-line-dark px-2.5 text-[11.5px] text-cream-100/70 transition-colors hover:bg-white/[0.05] sm:inline-flex">
         <Dot tone={health === undefined ? "idle" : health ? "ok" : "warn"} />
         <span className="tnum">{label}</span>
@@ -61,12 +61,12 @@ export function AppTopBar({ active, health, center, right }: { active: "workspac
       <div className="flex min-w-0 flex-1 items-center gap-2">{center}</div>
       {right}
       <WorkerPill health={health} />
+      <UserMenu />
       <Tip label="Docs">
         <Link href="/docs" aria-label="Docs" className="grid h-8 w-8 place-items-center rounded-control text-cream-100/70 hover:bg-white/[0.06] hover:text-cream-50">
           <BookOpen className="h-4 w-4" />
         </Link>
       </Tip>
-      <UserMenu />
     </header>
   );
 }

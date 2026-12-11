@@ -618,6 +618,7 @@ def job_metadata(job_id: str) -> dict:
         "album": tags.get("album"),
         "date": tags.get("date") or tags.get("year"),
         "genre": tags.get("genre"),
+        "lyrics": tags.get("lyrics") or tags.get("unsyncedlyrics"),
         "duration": float(fmt.get("duration") or 0),
         "bitrate": int(fmt.get("bitrate") or 0),
         "codec": stream.get("codec_name"),

@@ -1,0 +1,28 @@
+2026-12-11 15:40:45,266 INFO lyrista.queue: queue: in-process (separation concurrency 1)
+test_demo_assets (test_foundation.Foundation.test_demo_assets) ... ok
+test_empty_upload (test_foundation.Foundation.test_empty_upload) ... 2026-12-11 15:40:45,398 INFO httpx: HTTP Request: POST http://testserver/jobs "HTTP/1.1 400 Bad Request"
+ok
+test_health_cpu_and_network_disabled (test_foundation.Foundation.test_health_cpu_and_network_disabled) ... 2026-12-11 15:40:45,401 INFO httpx: HTTP Request: GET http://testserver/health "HTTP/1.1 200 OK"
+ok
+test_id_validation (test_foundation.Foundation.test_id_validation) ... ok
+test_lyrics_denied (test_foundation.Foundation.test_lyrics_denied) ... 2026-12-11 15:40:45,403 INFO httpx: HTTP Request: POST http://testserver/lyrics "HTTP/1.1 403 Forbidden"
+ok
+test_normalize_probe_peaks_mp3 (test_foundation.Foundation.test_normalize_probe_peaks_mp3) ... 2026-12-11 15:40:45,756 INFO httpx: HTTP Request: POST http://testserver/convert "HTTP/1.1 200 OK"
+ok
+test_playlist_and_concat_rejected (test_foundation.Foundation.test_playlist_and_concat_rejected) ... ok
+test_real_mix_render (test_foundation.Foundation.test_real_mix_render) ... ok
+test_unknown_job (test_foundation.Foundation.test_unknown_job) ... 2026-12-11 15:40:46,232 INFO httpx: HTTP Request: GET http://testserver/jobs/0123456789ab "HTTP/1.1 404 Not Found"
+ok
+test_upload_admission_and_duplicate (test_foundation.Foundation.test_upload_admission_and_duplicate) ... 2026-12-11 15:40:46,246 INFO httpx: HTTP Request: POST http://testserver/jobs "HTTP/1.1 201 Created"
+2026-12-11 15:40:46,250 INFO httpx: HTTP Request: POST http://testserver/jobs/a55bbdca83c8/duplicate "HTTP/1.1 200 OK"
+2026-12-11 15:40:46,252 INFO httpx: HTTP Request: DELETE http://testserver/jobs/201e9586e9a3 "HTTP/1.1 202 Accepted"
+ok
+test_url_import_denied (test_foundation.Foundation.test_url_import_denied) ... 2026-12-11 15:40:46,254 INFO httpx: HTTP Request: POST http://testserver/jobs "HTTP/1.1 403 Forbidden"
+2026-12-11 15:40:46,257 INFO httpx: HTTP Request: POST http://testserver/jobs "HTTP/1.1 403 Forbidden"
+2026-12-11 15:40:46,258 INFO httpx: HTTP Request: POST http://testserver/jobs "HTTP/1.1 403 Forbidden"
+ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.871s
+
+OK

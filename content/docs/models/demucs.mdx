@@ -5,38 +5,36 @@ description: Hybrid Transformer Demucs v4 by Meta AI. MIT.
 
 ## Models
 
-| ID | Stems | Bag | Weights | 30 s on 4 vCPU |
-| --- | --- | --- | --- | --- |
-| `htdemucs_ft` | vocals, drums, bass, other | 4 | 320.8 MB | 103.7 s |
-| `htdemucs` | vocals, drums, bass, other | 1 | 80.2 MB | 22.4 s |
-| `htdemucs_6s` | + guitar, piano | 1 | 52.4 MB | 20.3 s |
-
-A *bag* averages several fine-tuned models — one progress bar each. Timings were measured in this repository; `htdemucs_ft` in a separate run on the same machine class.
-
-## Options
-
-| Field | Default | Range | Effect |
+| ID | Stems | Bag | Notes |
 | --- | --- | --- | --- |
-| `two_stems` | — | any stem of the model | Returns that stem and the sum of the rest |
-| `shifts` | 1 | 1–5 | Passes with random time shifts, averaged. 2 passes measured at 40.9 s vs 22.4 s |
-| `overlap` | 0.25 | 0.10–0.50 | Overlap between segments |
-| `start`, `end` | full | seconds | Process a slice |
+| `htdemucs_ft` | vocals, drums, bass, other | 4 | Default. Best quality, ~4× the compute. |
+| `htdemucs` | vocals, drums, bass, other | 1 | Fastest. |
+| `htdemucs_6s` | + guitar, piano | 1 | Piano is the weakest stem. |
 
-The complement is named `instrumental` when isolating vocals, `backing` otherwise.
+A *bag* averages several fine-tuned models — one progress bar each.
 
 ## How the worker runs it
 
 ```bash
-python -m demucs.separate -n htdemucs_ft -d cpu --overlap 0.25 \
-  --shifts 2 --two-stems vocals -o OUT --filename "{stem}.{ext}" mix.wav
+python -m demucs.separate -n htdemucs_ft -d cpu -o OUT --filename "{stem}.{ext}" mix.wav
 ```
 
-Progress is `(pass index + percent) / (bag × shifts)`, parsed from Demucs' output. Weight-download bars are reported separately.
+The worker reads Demucs' progress output, ignores weight-download bars, and maps `(model index + percent) / bag size` onto the job's progress and ETA.
 
 ## Device
 
-`DEVICE=auto` uses CUDA when PyTorch sees it. On a CUDA out-of-memory error the job retries on CPU and says so.
+`DEVICE=auto` uses CUDA when PyTorch sees it. On a CUDA out-of-memory error the job retries on CPU and says so in the job detail.
 
 ## Swapping models
 
 Set `DEMUCS_DEFAULT_MODEL`. To add another pretrained Demucs model, add it to `MODELS` in `worker/app/config.py` with its stem list and bag size.
+
+## Separation options
+
+| Flag | Meaning |
+| --- | --- |
+| `--shifts N` | Average N randomly shifted passes. 0 disables it, 1 is the default. |
+| `--overlap X` | Overlap between chunks; only used with shifts. |
+| `--two-stems NAME` | Output `NAME` and `no_NAME` only. |
+
+The worker counts passes, not models, so the ETA stays honest when shifts are on.

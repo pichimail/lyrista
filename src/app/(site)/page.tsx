@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { CodeBlock } from "@/components/code-block";
 import { Faq } from "@/components/faq";
 import { Hero04 } from "@/components/hero-04";
-import { Benchmarks, CodeTabs, ControlsGrid, CtaBand, DataFlow, Papers, ShortcutGrid } from "@/components/marketing";
-import { ModelPicker, TourTabs } from "@/components/marketing-client";
+import { LiveDashboards } from "@/components/live-dashboards";
+import { ModelMatrix } from "@/components/model-matrix";
 import { StemDemo } from "@/components/stem-demo";
+import { Tour } from "@/components/tour";
 import { Container, SectionTitle } from "@/components/ui";
-import { getPosts } from "@/lib/content";
-import { formatDate } from "@/lib/shared";
+import { LOCAL_REMOTE, OPEN_MODELS, OUTPUTS, USE_CASES } from "@/lib/marketing";
 import meta from "../../../public/demo/meta.json";
 
 export const metadata: Metadata = {
@@ -21,8 +22,8 @@ const RING = Array.from({ length: 20 }, (_, i) => `/images/ring/r${String(i % 2 
 const STACK = [
   ["Demucs", "separation", "MIT"],
   ["Basic Pitch", "transcription", "Apache-2.0"],
-  ["librosa", "tempo · key · beats", "ISC"],
-  ["ffmpeg", "decode · render", "LGPL/GPL"],
+  ["librosa", "tempo · key", "ISC"],
+  ["ffmpeg", "decode", "GPL"],
   ["yt-dlp", "URL import", "Unlicense"],
   ["FastAPI", "worker API", "MIT"],
   ["RQ", "queue", "BSD-2"],
@@ -31,10 +32,9 @@ const STACK = [
 ];
 
 const STEPS = [
-  ["01", "Drop or paste", "Any audio file, a batch, or a URL. ffmpeg normalises it."],
-  ["02", "Separate", "Demucs: 4 or 6 stems, or one stem and the rest."],
-  ["03", "Transcribe", "Basic Pitch turns a stem into a .mid in about a second."],
-  ["04", "Arrange", "Open it all in Studio. Mix, add FX, export."],
+  ["01", "Drop or paste", "Local audio file. ffmpeg normalises to 44.1 kHz WAV."],
+  ["02", "Separate", "Demucs htdemucs_ft → vocals, drums, bass, other. htdemucs_6s adds guitar and piano."],
+  ["03", "Transcribe", "Basic Pitch turns any stem into a .mid. Open both in Studio."],
 ];
 
 const PLANS = [
@@ -43,60 +43,11 @@ const PLANS = [
   ["Studio", "$24/mo", "600 min, priority queue. Waitlist."],
 ];
 
-const API_TABS = [
-  {
-    label: "curl",
-    lang: "bash",
-    code: `# vocals + instrumental, 2 passes, first minute only
-curl -F file=@song.flac -F model=htdemucs_ft \\
-     -F two_stems=vocals -F shifts=2 -F end=60 \\
-     $WORKER_URL/jobs
+const INSTALL = `git clone https://github.com/pichimail/lyrista && cd lyrista
+docker compose up --build
+# http://localhost:3000/workspace`;
 
-# live progress (server-sent events)
-curl -N $WORKER_URL/jobs/$ID/events
-
-# karaoke mix, down a tone, lossless
-curl -X POST $WORKER_URL/jobs/$ID/render \\
-     -H 'content-type: application/json' \\
-     -d '{"stems":{"instrumental":0},"semitones":-2,"format":"flac"}' \\
-     -o karaoke.flac`,
-  },
-  {
-    label: "JavaScript",
-    lang: "js",
-    code: `const form = new FormData();
-form.append("file", file);
-form.append("model", "htdemucs_6s");
-const job = await fetch("/api/worker/jobs", { method: "POST", body: form }).then((r) => r.json());
-
-const events = new EventSource(\`/api/worker/jobs/\${job.id}/events\`);
-events.addEventListener("update", (e) => {
-  const { stage, progress, eta_seconds, position } = JSON.parse(e.data);
-  console.log(stage, Math.round(progress * 100) + "%", eta_seconds, position);
-});`,
-  },
-  {
-    label: "Python",
-    lang: "python",
-    code: `import requests
-
-worker = "http://127.0.0.1:8000"
-job = requests.post(f"{worker}/jobs",
-                    files={"file": open("song.flac", "rb")},
-                    data={"model": "htdemucs_ft", "shifts": 2}).json()
-
-# ... stream /jobs/{id}/events until status == "done"
-
-notes = requests.post(f"{worker}/midi",
-                      json={"job_id": job["id"], "stem": "bass", "min_note_ms": 90}).json()
-mix = requests.post(f"{worker}/jobs/{job['id']}/render",
-                    json={"stems": {"drums": 0, "bass": -3}, "tempo": 0.9})
-open("practice.wav", "wb").write(mix.content)`,
-  },
-];
-
-export default async function HomePage() {
-  const posts = (await getPosts()).slice(0, 3);
+export default function HomePage() {
   return (
     <>
       <Hero04 images={RING} />
@@ -118,12 +69,12 @@ export default async function HomePage() {
 
       <section className="bg-paper-tex py-20 sm:py-28" aria-labelledby="how-title">
         <Container>
-          <SectionTitle index="01" label="How it works" title={<span id="how-title">Four steps. All local.</span>} />
-          <ol className="mt-12 grid border-t border-line sm:grid-cols-2 lg:grid-cols-4">
+          <SectionTitle index="01" label="How it works" title={<span id="how-title">Three steps. All local.</span>} />
+          <ol className="mt-12 grid border-t border-line md:grid-cols-3">
             {STEPS.map(([n, title, body]) => (
-              <li key={n} className="border-b border-line py-7 sm:px-6 sm:odd:border-r sm:odd:pl-0 lg:border-b-0 lg:border-r lg:last:border-r-0 lg:first:pl-0">
+              <li key={n} className="border-b border-line py-7 md:border-b-0 md:border-r md:px-8 md:first:pl-0 md:last:border-r-0 md:last:pr-0">
                 <span className="tnum font-mono text-[12px] text-crimson-700">{n}</span>
-                <p className="mt-3 font-serif text-[1.8rem] leading-none">{title}</p>
+                <p className="mt-3 font-serif text-[1.9rem] leading-none">{title}</p>
                 <p className="mt-3 max-w-xs text-[14px] leading-relaxed text-ink-600">{body}</p>
               </li>
             ))}
@@ -131,9 +82,36 @@ export default async function HomePage() {
         </Container>
       </section>
 
+      <section className="bg-paper-tex pb-20 sm:pb-28" aria-labelledby="models-title">
+        <Container>
+          <SectionTitle index="02" label="Models" title={<span id="models-title">Pick speed or quality.</span>} action={{ href: "/docs/models/demucs", label: "Model docs" }} />
+          <div className="mt-10">
+            <ModelMatrix />
+          </div>
+        </Container>
+      </section>
+
+      <section className="bg-paper-tex pb-20 sm:pb-28" aria-labelledby="tour-title">
+        <Container>
+          <SectionTitle index="03" label="Product" title={<span id="tour-title">Two apps, one job.</span>} action={{ href: "/workspace", label: "Open Workspace" }} />
+          <div className="mt-10">
+            <Tour />
+          </div>
+        </Container>
+      </section>
+
+      <section className="bg-paper-tex pb-20 sm:pb-28" aria-labelledby="dash-title">
+        <Container>
+          <SectionTitle index="03b" label="Live" title={<span id="dash-title">The dashboards, running.</span>} intro="Playable original synthesized stems and authored MIDI. Press play — the same components power /workspace and /studio." />
+          <div className="mt-10">
+            <LiveDashboards />
+          </div>
+        </Container>
+      </section>
+
       <section className="bg-ink-tex py-20 text-cream-100 sm:py-28" aria-labelledby="demo-title">
         <Container>
-          <SectionTitle tone="ink" index="02" label="Live demo" title={<span id="demo-title">Play the demo. Explore the stems.</span>} action={{ href: "/workspace", label: "Try your own track" }} />
+          <SectionTitle tone="ink" index="04" label="Live demo" title={<span id="demo-title">Play the stems. Drag the divider.</span>} action={{ href: "/workspace", label: "Try your own track" }} />
           <div className="mt-10">
             <StemDemo />
           </div>
@@ -141,13 +119,13 @@ export default async function HomePage() {
             <div>
               <dt className="uppercase tracking-[0.12em] text-cream-100/35">Model</dt>
               <dd>
-                Synthesized demo · local
+                {meta.model} · {meta.device} · {meta.cpu}
               </dd>
             </div>
             <div>
               <dt className="uppercase tracking-[0.12em] text-cream-100/35">Separation</dt>
               <dd>
-                {meta.duration}s of original audio
+                {meta.duration}s of synthesized audio
               </dd>
             </div>
             <div>
@@ -165,123 +143,147 @@ export default async function HomePage() {
           </dl>
           <p className="mt-4 text-[12px] text-cream-100/45">
             Source: “{meta.title}”, {meta.performer}, {meta.excerpt}.{" "}
-            {meta.license}
+            <span>{meta.license}</span>
             .
           </p>
         </Container>
       </section>
 
-      <section className="bg-paper-tex py-20 sm:py-28" aria-labelledby="tour-title">
+      <section className="bg-paper-tex py-20 sm:py-28" aria-labelledby="output-title">
         <Container>
-          <SectionTitle index="03" label="Product" title={<span id="tour-title">Two apps. One session.</span>} intro="Workspace splits and transcribes. Studio arranges and mixes. Screens below are from this build." />
-          <div className="mt-10">
-            <TourTabs />
-          </div>
-          <div className="mt-12">
-            <ShortcutGrid />
-          </div>
-        </Container>
-      </section>
-
-      <section className="bg-ink-tex py-20 text-cream-100 sm:py-28" aria-labelledby="models-title">
-        <Container>
-          <SectionTitle tone="ink" index="04" label="Models" title={<span id="models-title">Pick speed or polish.</span>} action={{ href: "/models", label: "All models" }} />
-          <div className="mt-10 grid gap-14 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-20">
-            <ModelPicker />
-            <Benchmarks />
-          </div>
-        </Container>
-      </section>
-
-      <section className="bg-paper-tex py-20 sm:py-28" aria-labelledby="controls-title">
-        <Container>
-          <SectionTitle index="05" label="Controls" title={<span id="controls-title">Every dial, exposed.</span>} action={{ href: "/features", label: "All features" }} />
-          <div className="mt-10">
-            <ControlsGrid />
-          </div>
-        </Container>
-      </section>
-
-      <section className="bg-ink-tex py-20 text-cream-100 sm:py-28" aria-labelledby="api-title">
-        <Container>
-          <div className="grid gap-10 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:gap-16">
-            <div>
-              <SectionTitle tone="ink" index="06" label="API" title={<span id="api-title">Same endpoints the app uses.</span>} />
-              <ul className="mt-8 grid gap-2 font-mono text-[12px] text-cream-100/70">
-                {["POST /jobs", "GET /jobs/:id/events", "POST /midi", "POST /jobs/:id/render", "GET /jobs/:id/beats"].map((e) => (
-                  <li key={e} className="border-b border-line-dark pb-2">
-                    {e}
-                  </li>
-                ))}
-              </ul>
-              <Link href="/docs/api" className="group mt-6 inline-flex items-center gap-1.5 text-[13.5px] font-medium">
-                API reference <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-              </Link>
-            </div>
-            <CodeTabs tabs={API_TABS} />
-          </div>
-        </Container>
-      </section>
-
-      <section className="bg-paper-tex py-20 sm:py-28" aria-labelledby="privacy-title">
-        <Container>
-          <SectionTitle index="07" label="Privacy" title={<span id="privacy-title">Your audio stays on your machines.</span>} action={{ href: "/security", label: "Security" }} />
-          <div className="mt-10">
-            <DataFlow />
-          </div>
-        </Container>
-      </section>
-
-      <section className="bg-paper-tex pb-20 sm:pb-28" aria-labelledby="plans-title">
-        <Container>
-          <div className="border-t border-line pt-20 sm:pt-28">
-            <SectionTitle index="08" label="Pricing" title={<span id="plans-title">Free to self-host.</span>} action={{ href: "/pricing", label: "Compare plans" }} />
-            <div className="mt-10 grid border-y border-line md:grid-cols-3">
-              {PLANS.map(([name, price, body]) => (
-                <div key={name} className="border-b border-line py-7 last:border-b-0 md:border-b-0 md:border-r md:px-8 md:first:pl-0 md:last:border-r-0">
-                  <p className="font-mono text-eyebrow uppercase text-ink-900/50">{name}</p>
-                  <p className="tnum mt-2 font-serif text-[2.8rem] leading-none">{price}</p>
-                  <p className="mt-3 text-[14px] text-ink-600">{body}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </Container>
-      </section>
-
-      <section className="bg-ink-tex py-20 text-cream-100 sm:py-28" aria-labelledby="research-title">
-        <Container>
-          <SectionTitle tone="ink" index="09" label="Research" title={<span id="research-title">Built on published work.</span>} action={{ href: "/docs/reference/licenses", label: "Licenses" }} />
-          <div className="mt-10">
-            <Papers />
-          </div>
-        </Container>
-      </section>
-
-      <section className="bg-paper-tex py-20 sm:py-28" aria-labelledby="notes-title">
-        <Container>
-          <SectionTitle index="10" label="Notes" title={<span id="notes-title">From the worker.</span>} action={{ href: "/blog", label: "All posts" }} />
-          <ul className="mt-10 grid border-t border-line md:grid-cols-3">
-            {posts.map((p) => (
-              <li key={p.slug} className="border-b border-line md:border-b-0 md:border-r md:px-6 md:first:pl-0 md:last:border-r-0">
-                <Link href={`/blog/${p.slug}`} className="group block h-full py-6">
-                  <span className="tnum font-mono text-[11px] text-ink-500">
-                    {formatDate(p.date)} · {p.minutes} min
-                  </span>
-                  <span className="mt-2 block font-serif text-[1.6rem] leading-tight transition-colors group-hover:text-crimson-700">{p.title}</span>
-                  <span className="mt-2 block text-[13.5px] text-ink-600">{p.description}</span>
-                </Link>
+          <SectionTitle index="05" label="Output" title={<span id="output-title">What comes out.</span>} />
+          <ul className="mt-10 border-t border-line">
+            {OUTPUTS.map(([name, spec, note]) => (
+              <li key={name} className="grid gap-1 border-b border-line py-4 sm:grid-cols-[10rem_minmax(0,1fr)_minmax(0,1fr)] sm:gap-8">
+                <span className="font-serif text-[1.6rem] leading-none">{name}</span>
+                <span className="text-[14px] text-ink-800">{spec}</span>
+                <span className="text-[13px] text-ink-500">{note}</span>
               </li>
             ))}
           </ul>
-          <div className="mt-20 grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)]">
-            <SectionTitle index="11" label="FAQ" title="Straight answers." />
+        </Container>
+      </section>
+
+      <section className="bg-paper-tex pb-20 sm:pb-28" aria-labelledby="local-title">
+        <Container>
+          <SectionTitle index="06" label="Local or remote" title={<span id="local-title">Where should the audio go?</span>} />
+          <div className="mt-10 overflow-x-auto">
+            <table className="w-full min-w-[560px] text-left text-[14px]">
+              <thead>
+                <tr className="border-b border-line-strong">
+                  <th scope="col" className="py-3 pr-4 font-mono text-[10.5px] font-normal uppercase tracking-[0.12em] text-ink-500" />
+                  <th scope="col" className="py-3 pr-4 font-serif text-[1.35rem] font-normal">
+                    Self-hosted
+                  </th>
+                  <th scope="col" className="py-3 pr-4 font-serif text-[1.35rem] font-normal">
+                    Hosted service
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {LOCAL_REMOTE.map(([label, local, remote]) => (
+                  <tr key={label} className="border-b border-line">
+                    <th scope="row" className="py-3 pr-4 font-normal text-ink-500">
+                      {label}
+                    </th>
+                    <td className="py-3 pr-4 text-ink-900">{local}</td>
+                    <td className="py-3 pr-4 text-ink-600">{remote}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Container>
+      </section>
+
+      <section className="bg-paper-tex pb-20 sm:pb-28" aria-labelledby="uses-title">
+        <Container>
+          <SectionTitle index="07" label="Use cases" title={<span id="uses-title">Stems are a starting point.</span>} />
+          <ul className="mt-10 grid border-t border-line sm:grid-cols-2 lg:grid-cols-3">
+            {USE_CASES.map(([name, line]) => (
+              <li key={name} className="border-b border-line py-6 sm:px-6 sm:first:pl-0 lg:[&:nth-child(3n+1)]:pl-0">
+                <p className="font-serif text-[1.7rem] leading-none">{name}</p>
+                <p className="mt-2 text-[14px] text-ink-600">{line}</p>
+              </li>
+            ))}
+          </ul>
+        </Container>
+      </section>
+
+      <section className="bg-ink-tex py-20 text-cream-100 sm:py-28" aria-labelledby="run-title">
+        <Container>
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
+            <div>
+              <SectionTitle tone="ink" index="08" label="Run it" title={<span id="run-title">One command.</span>} intro="Web, worker, queue and database. Model weights download on first use, or bake them into the image." />
+              <div className="mt-7 flex flex-wrap gap-2.5">
+                <Link href="/docs/self-hosting" className="btn btn-cream">
+                  Self-hosting guide
+                </Link>
+                <Link href="/docs/huggingface-spaces" className="btn btn-ghost">
+                  Free Spaces worker
+                </Link>
+              </div>
+            </div>
+            <CodeBlock code={INSTALL} lang="bash" title="terminal" />
+          </div>
+        </Container>
+      </section>
+
+      <section className="bg-ink-tex pb-20 text-cream-100 sm:pb-28" aria-labelledby="open-title">
+        <Container>
+          <SectionTitle tone="ink" index="09" label="Open models" title={<span id="open-title">Nothing proprietary.</span>} action={{ href: "/docs/reference/licenses", label: "All licenses" }} />
+          <ul className="mt-10 border-t border-line-dark">
+            {OPEN_MODELS.map(([name, role, license, href]) => (
+              <li key={name} className="border-b border-line-dark">
+                <a href={href} target="_blank" rel="noreferrer" className="group grid gap-1 py-4 sm:grid-cols-[12rem_minmax(0,1fr)_8rem_auto] sm:items-baseline sm:gap-6">
+                  <span className="font-serif text-[1.6rem] leading-none transition-colors group-hover:text-ember-400">{name}</span>
+                  <span className="text-[14px] text-cream-100/70">{role}</span>
+                  <span className="font-mono text-[11.5px] text-cream-100/45">{license}</span>
+                  <ArrowUpRight className="h-4 w-4 text-cream-100/35 transition-opacity group-hover:opacity-100 sm:justify-self-end" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </Container>
+      </section>
+
+      <section className="bg-paper-tex py-20 sm:py-24" aria-labelledby="plans-title">
+        <Container>
+          <SectionTitle index="10" label="Pricing" title={<span id="plans-title">Free to self-host.</span>} action={{ href: "/pricing", label: "Compare plans" }} />
+          <div className="mt-10 grid border-y border-line md:grid-cols-3">
+            {PLANS.map(([name, price, body]) => (
+              <div key={name} className="border-b border-line py-7 last:border-b-0 md:border-b-0 md:border-r md:px-8 md:first:pl-0 md:last:border-r-0">
+                <p className="font-mono text-eyebrow uppercase text-ink-900/50">{name}</p>
+                <p className="tnum mt-2 font-serif text-[2.8rem] leading-none">{price}</p>
+                <p className="mt-3 text-[14px] text-ink-600">{body}</p>
+              </div>
+            ))}
+          </div>
+        </Container>
+      </section>
+
+      <section className="bg-paper-tex pb-20 sm:pb-28" aria-labelledby="faq-title">
+        <Container>
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)]">
+            <SectionTitle index="11" label="FAQ" title={<span id="faq-title">Straight answers.</span>} />
             <Faq />
           </div>
         </Container>
       </section>
 
-      <CtaBand title="Put the needle down." />
+      <section className="bg-crimson-tex py-24 text-cream-100 sm:py-32">
+        <Container className="text-center">
+          <h2 className="mx-auto max-w-3xl font-serif text-[clamp(2.8rem,7vw,5.8rem)] leading-[0.95] tracking-[-0.015em]">Put the needle down.</h2>
+          <div className="mt-9 flex flex-wrap justify-center gap-2.5">
+            <Link href="/workspace" className="btn btn-ink btn-lg">
+              Open Workspace
+            </Link>
+            <Link href="/studio" className="btn btn-ghost btn-lg">
+              Open Studio
+            </Link>
+          </div>
+        </Container>
+      </section>
     </>
   );
 }

@@ -3,10 +3,6 @@ title: Quickstart
 description: From clone to stems in one command.
 ---
 
-## Browser preview
-
-Try the [live Workspace](https://lyrista-lime.vercel.app/workspace) or [Studio](https://lyrista-lime.vercel.app/studio). AI separation and transcription require the CPU worker below.
-
 ## Run everything
 
 ```bash
@@ -26,12 +22,10 @@ Measured in this repo on 4 vCPU, no GPU, 30 s of audio:
 
 | Model | Separation | Real-time factor |
 | --- | --- | --- |
-| `htdemucs_6s` | 20.3 s | 0.68× |
-| `htdemucs` | 22.4 s | 0.75× |
-| `htdemucs`, 2 passes | 40.9 s | 1.36× |
-| `htdemucs_ft` | 103.7 s | 3.46× |
+| `htdemucs` | 28.9 s | ≈ 1.0× |
+| `htdemucs_ft` | 103.7 s | ≈ 3.5× |
 
-Basic Pitch transcribed the bass stem in 0.62 s. A six-stem mix render took 0.24 s.
+Basic Pitch transcribed the bass stem in 1.5 s.
 
 ## Without Docker
 

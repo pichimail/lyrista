@@ -1,22 +1,18 @@
 ---
 title: Tempo & key
-description: Beat grid, key and loudness on every job.
+description: librosa beat tracking and key profiles.
 ---
 
-## Tempo and beats
+## Tempo
 
-`librosa.beat.beat_track` on a 22.05 kHz mono mix. The job reports BPM and a beat count; `GET /jobs/{id}/beats` returns every beat time. The Workspace draws them as a ruler.
-
-Half/double-time errors happen on sparse arrangements.
+`librosa.beat.beat_track` on a 22.05 kHz mono mix (first 4 minutes). Half/double-time errors happen on sparse arrangements.
 
 ## Key
 
-1. Mean `chroma_cqt` over the first four minutes.
-2. Correlate with the 24 rotated Krumhansl–Schmuckler profiles.
+1. Mean `chroma_cqt` over the track.
+2. Correlate with the 24 rotated Krumhansl–Schmuckler profiles (major and minor).
 3. Highest correlation wins; it's reported as `key_confidence`.
 
-## Loudness
+Measured here: the public-domain demo excerpt returns 99.4 BPM, G major, confidence 0.80.
 
-ffmpeg's `ebur128` filter measures integrated loudness (`lufs`) and true peak (`peak_db`) in one pass.
-
-Measured on the demo excerpt: 99.4 BPM, 49 beats, G major (0.80), −12.1 LUFS, −0.5 dBFS.
+Treat the key as a starting point — modal and atonal music confuse every profile method.

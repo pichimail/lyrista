@@ -16,20 +16,18 @@ Interactive OpenAPI docs are served by the worker at `/docs`.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/health` | Device, queue, models, formats, limits |
-| POST | `/jobs` | Upload or URL, with options |
+| GET | `/health` | Device, queue mode, models, limits |
+| POST | `/jobs` | Upload or URL → job |
 | GET | `/jobs/{id}` | JSON, or SSE with `Accept: text/event-stream` |
 | GET | `/jobs/{id}/events` | SSE progress |
-| GET | `/jobs/{id}/stems/{stem}` | `format=wav`, `mp3` or `flac` |
+| GET | `/jobs/{id}/stems/{stem}` | `format=wav` or `mp3` |
 | GET | `/jobs/{id}/peaks/{name}` | Waveform envelope |
-| GET | `/jobs/{id}/beats` | Beat times |
 | GET | `/jobs/{id}/download.zip` | Bundles |
-| POST | `/jobs/{id}/render` | Mix with gains, pitch, tempo |
 | POST | `/midi` | Transcribe a stem |
 | GET | `/jobs/{id}/midi/{stem}.mid` | MIDI file |
 | POST | `/jobs/{id}/retry` | Re-queue a failed job |
 | DELETE | `/jobs/{id}` | Cancel or delete |
-| POST | `/convert` | WAV to MP3 |
+| POST | `/convert` | WAV → MP3 |
 
 ## Auth
 

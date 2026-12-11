@@ -37,7 +37,7 @@ export function MidiEditor({ clip, color, bpm }: { clip: Clip; color: string; bp
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, size.w, size.h);
     const rowH = size.h / rows;
-    const w = Math.max(1, size.w - GUT);
+    const w = size.w - GUT;
     for (let p = LO; p <= HI; p++) {
       const y = (HI - p) * rowH;
       if ([1, 3, 6, 8, 10].includes(p % 12)) {
@@ -69,7 +69,7 @@ export function MidiEditor({ clip, color, bpm }: { clip: Clip; color: string; bp
     const r = e.currentTarget.getBoundingClientRect();
     const t = ((e.clientX - r.left - GUT) / Math.max(1, r.width - GUT)) * clip.duration;
     const pitch = Math.min(HI, Math.max(LO, Math.round(HI - (e.clientY - r.top) / (r.height / rows))));
-    return { t: Math.max(0, Math.min(Math.max(0, clip.duration - grid), snapTime(t, bpm, "1/16"))), pitch };
+    return { t: Math.max(0, Math.min(clip.duration - grid, snapTime(t, bpm, "1/16"))), pitch };
   };
 
   const onPointerDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
@@ -78,7 +78,7 @@ export function MidiEditor({ clip, color, bpm }: { clip: Clip; color: string; bp
     const hit = notes.find((n) => n.pitch === pitch && t >= n.start - 0.01 && t <= n.end + 0.01);
     checkpoint();
     if (hit) live((p) => ({ ...p, tracks: p.tracks.map((tr) => ({ ...tr, clips: tr.clips.map((c) => (c.id === clip.id ? { ...c, notes: (c.notes ?? []).filter((n) => n !== hit) } : c)) })) }));
-    else live((p) => ({ ...p, tracks: p.tracks.map((tr) => ({ ...tr, clips: tr.clips.map((c) => (c.id === clip.id ? { ...c, notes: [...(c.notes ?? []), { pitch, start: t, end: Math.min(clip.duration, t + grid), velocity: 0.8 }] } : c)) })) }));
+    else live((p) => ({ ...p, tracks: p.tracks.map((tr) => ({ ...tr, clips: tr.clips.map((c) => (c.id === clip.id ? { ...c, notes: [...(c.notes ?? []), { pitch, start: t, end: t + grid, velocity: 0.8 }] } : c)) })) }));
   };
 
   return (

@@ -1,70 +1,60 @@
 ---
-title: Integrate Lyrista
-description: Copy-paste prompts and commands that wire the deployed app and this repository into music apps, AI music tools and DAW builders.
+title: Apps, AI creators & DAWs
+description: Embed Lyrista STEM separation, MIDI transcription and timestamped lyrics in your own music product.
 ---
 
-Lyrista exposes two things you can build on: the **deployed app** (`NEXT_PUBLIC_SITE_URL`, API at `/api/worker/*`) and the **open-source repository** (`https://github.com/pichimail/lyrista`, MIT). Pick one per prompt.
+Lyrista's worker is a plain HTTP service. The running site proxies it same-origin at `/api/worker/*`; self-hosters can call `:8000` directly on a private network. Copy-paste prompts live in the repository at `INTEGRATIONS.md`, `prompts/one-shot-build.md` and `prompts/backend-integration.md`.
 
-## Prompt: stems API in a music app
+## Endpoints
 
-<Callout>
-Copy the whole block. Replace the two placeholders.
-</Callout>
+| Method & path | Purpose |
+| --- | --- |
+| `POST /jobs` | Upload `file` or `url`; fields `model`, `shifts`, `overlap`, `two_stems` |
+| `GET /jobs/{id}/events` | SSE progress (`update` events) |
+| `GET /jobs/{id}/stems/{stem}` | WAV/MP3 stem, range requests |
+| `GET /jobs/{id}/peaks/{name}` | 1,600-bucket waveform envelope |
+| `POST /midi` | Basic Pitch transcription with thresholds |
+| `POST /jobs/{id}/stt` | faster-whisper segments + word timestamps |
+| `POST /metadata` | Tags, album art, embedded lyrics |
+| `GET /jobs/{id}/download.zip` | Stems + selected stems + MIDI bundle |
+| `POST /convert` | WAV / MP3 / FLAC |
 
-```text
-Build a "separate stems" feature for my music app using the Lyrista worker API.
+## JavaScript client
 
-Deployed API base: https://lyrista-lime.vercel.app/api/worker
-Repo (MIT, self-host reference): https://github.com/pichimail/lyrista
+```ts
+const BASE = "https://<your-app>/api/worker";
+const fd = new FormData();
+fd.append("file", file, "song.mp3");
+fd.append("model", "htdemucs_ft");
+const { id } = await fetch(`${BASE}/jobs`, { method: "POST", body: fd }).then((r) => r.json());
 
-Requirements:
-- POST {base}/jobs with multipart `file` and `model` (htdemucs_ft | htdemucs | htdemucs_6s),
-  plus optional two_stems, shifts (1-5), overlap, start, end.
-- Subscribe to {base}/jobs/{id}/events (SSE) and render stage/progress/eta/position.
-- When done, play stems from {base}/jobs/{id}/stems/{stem}?format=mp3 (Range requests work).
-- Add per-stem mute/solo/gain and a "render mix" call to POST {base}/jobs/{id}/render
-  with { stems: {name: gainDb}, semitones, tempo, format }.
-- Handle 401/404/422/429/503 with the standard { error: { code, message } } envelope.
-Use fetch + EventSource only. No extra dependencies.
+const es = new EventSource(`${BASE}/jobs/${id}/events`);
+es.addEventListener("update", (e) => {
+  const job = JSON.parse(e.data);
+  console.log(job.stage, Math.round(job.progress * 100), job.eta_seconds);
+  if (job.status === "done") es.close();
+});
+
+const midi = await fetch(`${BASE}/midi`, {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ job_id: id, stem: "bass" }),
+}).then((r) => r.json());
 ```
 
-## Prompt: MIDI into a DAW builder
+The full typed client and Python example are in `INTEGRATIONS.md` at the repository root.
 
-```text
-Add "transcribe to MIDI" to my DAW builder using Lyrista.
+## DAW builders
 
-API base: https://lyrista-lime.vercel.app/api/worker
-Repo: https://github.com/pichimail/lyrista
+- Draw waveforms from `/peaks/{stem}` — no client-side decode needed.
+- Play stems with Tone.js players synced to one transport (see `/studio`).
+- Parse `.mid` with `@tonejs/midi`; the Studio piano roll is a reference implementation.
+- Use `result.bpm` to initialise the grid and word timestamps for a lyrics lane.
 
-- POST {base}/midi with { job_id, stem, onset, frame, min_note_ms, pitch_bends } → .mid
-- GET  {base}/jobs/{id}/midi/{stem}.mid for the file; GET /api/keys/verify to test a key.
-- Render the notes on a piano roll with @tonejs/midi (MIT); play with Tone.PolySynth.
-- Also expose STT: POST {base}/jobs/{id}/stt { stem: "vocals" } → word-timed JSON + .lrc.
-```
+## AI music agents
 
-## Prompt: self-host the backend
+Give an agent four tools — `separate_track`, `get_job`, `transcribe_midi`, `align_lyrics` — and instruct it to wait for `status: "done"` before reporting results. A ready-made backend prompt is in `prompts/backend-integration.md`.
 
-```bash
-# one command, from the repo
-git clone https://github.com/pichimail/lyrista && cd lyrista
-docker compose up --build     # web :3000 · worker :8000 (internal) · valkey · postgres
+## API keys
 
-# then point any client at your deployment:
-export WORKER_URL=http://localhost:3000/api/worker
-curl -F file=@song.flac -F model=htdemucs_6s $WORKER_URL/jobs
-```
-
-## Prompt: AI music creator (lyrics + STT + stems)
-
-```text
-Wire Lyrista into my AI music creator:
-- Stems: POST /api/worker/jobs (see repo README).
-- Synced lyrics: POST /api/worker/lyrics { job_id } (LRCLIB under the hood) — show line-synced.
-- Speech with word timings (pronunciation/karaoke): POST /api/worker/jobs/{id}/stt.
-- Cover art: GET /api/worker/jobs/{id}/art · metadata: GET /api/worker/jobs/{id}/metadata.
-Base: https://lyrista-lime.vercel.app · Repo: https://github.com/pichimail/lyrista (MIT).
-```
-
-## BYOK
-
-If your deployment needs a key, generate one in **Settings → API keys** (in the app) and send it as `Authorization: Bearer lyr_…`. Keys are sha256-hashed at rest; the raw key shows once. Verify with `POST /api/keys/verify { "key": "…" }`.
+Signed-in users generate `lyr_…` keys under the avatar menu → **API & build** (`POST /api/keys`, sha256 at rest). The same dialog builds curl and JavaScript snippets against the current deployment URL. Self-hosted operators typically gate the worker at their own gateway instead.

@@ -467,11 +467,15 @@ def get_beats(job_id: str):
 
 
 @app.get("/jobs/{job_id}/download.zip")
-def download_zip(job_id: str, format: str = "wav", include: str = "stems") -> FileResponse:
+def download_zip(job_id: str, format: str = "wav", include: str = "stems", stems: str = "") -> FileResponse:
     job = require_job(job_id, done=True)
     parts = {p for p in include.split(",") if p in {"stems", "midi"}} or {"stems"}
     require_format(format)
     folder = store.job_dir(job_id)
+    allowed_stems = set(job["result"]["stems"])
+    selected = set(stems.split(",")) if stems else allowed_stems
+    if not selected <= allowed_stems:
+        raise ApiError(422, "invalid_stems", "Unknown stem selection.")
     midi_files = sorted((folder / "midi").glob("*.mid")) if (folder / "midi").exists() else []
     if parts == {"midi"} and not midi_files:
         raise ApiError(404, "no_midi", "Nothing transcribed yet. POST /midi first.")
@@ -482,6 +486,8 @@ def download_zip(job_id: str, format: str = "wav", include: str = "stems") -> Fi
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_STORED) as zf:
         if "stems" in parts:
             for stem in job["result"]["stems"]:
+                if stem not in selected:
+                    continue
                 zf.write(stem_file(job_id, stem, format), f"{base}/{stem}.{format}")
         if "midi" in parts:
             for mid in midi_files:

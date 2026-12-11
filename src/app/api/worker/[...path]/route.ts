@@ -6,10 +6,11 @@
    - Job ownership: job-scoped reads, downloads, streams and deletions are authorised against the
      caller's session or guest identity, so a guessed job id returns 404. */
 import type { NextRequest } from "next/server";
+import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { browserPreview } from "@/lib/preview-mode";
-import { guestJobs, userJobs } from "@/db/schema";
+import { apiKeys, guestJobs, userJobs } from "@/db/schema";
 import { ensureGuestId, getCurrentUser, peekGuestId } from "@/lib/auth";
 import { ensureWorker, WORKER_URL } from "@/lib/worker-supervisor";
 
@@ -46,17 +47,19 @@ const ALLOWED: { method: string; re: RegExp; owner: "none" | "job" }[] = [
 const notFound = () =>
   Response.json({ error: { code: "not_found", message: "No job with that id for this session. Jobs expire after 48 hours." } }, { status: 404 });
 
-async function ownsJob(jobId: string): Promise<boolean> {
+async function ownsJob(jobId: string, apiUserId?: number): Promise<boolean> {
   try {
     const user = await getCurrentUser();
-    if (user) {
+    const owner = apiUserId ?? user?.id;
+    if (owner !== undefined) {
       const [row] = await db
         .select({ id: userJobs.id })
         .from(userJobs)
-        .where(and(eq(userJobs.userId, user.id), eq(userJobs.jobId, jobId)))
+        .where(and(eq(userJobs.userId, owner), eq(userJobs.jobId, jobId)))
         .limit(1);
       if (row) return true;
     }
+    if (apiUserId !== undefined) return false;
     const guest = await peekGuestId();
     if (guest) {
       const [row] = await db
@@ -72,13 +75,14 @@ async function ownsJob(jobId: string): Promise<boolean> {
   return false;
 }
 
-async function registerOwnership(jobId: string, meta?: { name?: string; model?: string }) {
+async function registerOwnership(jobId: string, meta?: { name?: string; model?: string }, apiUserId?: number) {
   {
     const user = await getCurrentUser();
-    if (user) {
+    const owner = apiUserId ?? user?.id;
+    if (owner !== undefined) {
       await db
         .insert(userJobs)
-        .values({ userId: user.id, jobId, name: (meta?.name ?? "Job").slice(0, 120), model: (meta?.model ?? "htdemucs").slice(0, 40) })
+        .values({ userId: owner, jobId, name: (meta?.name ?? "Job").slice(0, 120), model: (meta?.model ?? "htdemucs").slice(0, 40) })
         .onConflictDoNothing();
       return;
     }
@@ -98,9 +102,20 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path: string[]
   const route = ALLOWED.find((r) => r.method === req.method && r.re.test(joined));
   if (!route) return Response.json({ error: { code: "not_found", message: "Unknown endpoint. See /docs/api for the allowlist." } }, { status: 404 });
 
+  let apiUserId: number | undefined;
+  const auth = req.headers.get("authorization");
+  if (auth) {
+    const key = /^Bearer (lyr_[A-Za-z0-9_-]{20,128})$/.exec(auth)?.[1];
+    if (!key) return Response.json({error:{code:"unauthorized",message:"Invalid API key."}},{status:401});
+    const [row] = await db.select({id:apiKeys.id,userId:apiKeys.userId}).from(apiKeys).where(eq(apiKeys.hash,createHash("sha256").update(key).digest("hex"))).limit(1);
+    if (!row) return Response.json({error:{code:"unauthorized",message:"Invalid API key."}},{status:401});
+    apiUserId=row.userId;
+    await db.update(apiKeys).set({lastUsedAt:new Date()}).where(eq(apiKeys.id,row.id));
+  }
+  if (process.env.REQUIRE_API_KEY === "true" && !(["health","openapi.json"].includes(joined)) && apiUserId === undefined && !(await getCurrentUser())) return Response.json({error:{code:"unauthorized",message:"Account or API key required."}},{status:401});
   if (route.owner === "job") {
     const jobId = route.re.exec(joined)![1];
-    if (!(await ownsJob(jobId))) return notFound();
+    if (!(await ownsJob(jobId, apiUserId))) return notFound();
   }
 
   // Prevent cross-site mutations and check body-scoped job IDs before forwarding.
@@ -113,9 +128,9 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path: string[]
   if (req.method === "POST" && joined === "lyrics") return Response.json({ error: { code: "LYRICS_DISABLED", message: "Online lyrics lookup is disabled in the local edition." } }, { status: 403 });
   if (req.method === "POST" && joined === "midi") {
     const body = await req.clone().json().catch(() => null);
-    if (!body || typeof body.job_id !== "string" || !/^[a-f0-9]{12}$/.test(body.job_id) || !(await ownsJob(body.job_id))) return notFound();
+    if (!body || typeof body.job_id !== "string" || !/^[a-f0-9]{12}$/.test(body.job_id) || !(await ownsJob(body.job_id, apiUserId))) return notFound();
   }
-  if (req.method === "POST" && (joined === "jobs" || joined.endsWith("/duplicate"))) await ensureGuestId();
+  if (apiUserId === undefined && req.method === "POST" && (joined === "jobs" || joined.endsWith("/duplicate"))) await ensureGuestId();
   // Self-heal: boots the Python worker when it is down. Returns immediately when online.
   const sup = await ensureWorker();
   if (sup.state !== "online") {
@@ -158,7 +173,7 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path: string[]
       const body = (await upstream.clone().json()) as { id?: string; name?: string; model?: string };
       id = body.id;
       if (typeof id !== "string" || !/^[a-f0-9]{12}$/.test(id)) throw new Error("Invalid job response");
-      await registerOwnership(id, { name: body.name, model: body.model });
+      await registerOwnership(id, { name: body.name, model: body.model }, apiUserId);
     } catch {
       if (id && /^[a-f0-9]{12}$/.test(id)) await fetch(`${WORKER_URL}/jobs/${id}`, { method: "DELETE", signal: AbortSignal.timeout(5000) }).catch(() => undefined);
       return Response.json({ error: { code: "ownership_failed", message: "Unable to save job ownership. Please retry." } }, { status: 503 });

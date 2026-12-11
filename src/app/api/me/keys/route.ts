@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { apiKeys } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
@@ -41,7 +41,7 @@ export async function DELETE(req: Request) {
   if (!user) return unauthorized();
   const id = Number(new URL(req.url).searchParams.get("id"));
   if (!Number.isInteger(id)) return Response.json({ error: { code: "invalid_id", message: "id must be a number." } }, { status: 422 });
-  await db.delete(apiKeys).where(eq(apiKeys.id, id));
+  await db.delete(apiKeys).where(and(eq(apiKeys.id, id), eq(apiKeys.userId, user.id)));
   return Response.json({ ok: true });
 }
 

@@ -16,9 +16,7 @@ export const DOC_TREE: DocSection[] = [
       { title: "Introduction", slug: "" },
       { title: "Quickstart", slug: "quickstart" },
       { title: "Self-hosting", slug: "self-hosting" },
-      { title: "Worker won't start", slug: "worker-troubleshooting" },
       { title: "Hugging Face Spaces", slug: "huggingface-spaces" },
-      { title: "Integrate Lyrista", slug: "integrations" },
     ],
   },
   {
@@ -34,7 +32,6 @@ export const DOC_TREE: DocSection[] = [
     items: [
       { title: "Demucs", slug: "models/demucs" },
       { title: "Basic Pitch", slug: "models/basic-pitch" },
-      { title: "Speech (STT)", slug: "models/stt" },
       { title: "Tempo & key", slug: "models/analysis" },
     ],
   },
@@ -44,17 +41,17 @@ export const DOC_TREE: DocSection[] = [
       { title: "Overview", slug: "api" },
       { title: "Jobs", slug: "api/jobs" },
       { title: "MIDI", slug: "api/midi" },
-      { title: "Render", slug: "api/render" },
-      { title: "Speech-to-text", slug: "api/stt" },
-      { title: "Lyrics & metadata", slug: "api/lyrics" },
       { title: "Errors", slug: "api/errors" },
     ],
   },
   {
-    title: "Reference & build",
+    title: "Integrate",
+    items: [{ title: "Apps, AI creators, DAWs", slug: "integrations" }],
+  },
+  {
+    title: "Reference",
     items: [
       { title: "Configuration", slug: "reference/configuration" },
-      { title: "BYOK & API keys", slug: "reference/byok" },
       { title: "Licenses", slug: "reference/licenses" },
     ],
   },

@@ -3,16 +3,15 @@ import type { Metadata } from "next";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { Container, PageHeader } from "@/components/ui";
 import { db } from "@/db";
-import { browserPreview } from "@/lib/preview-mode";
 import { cn } from "@/lib/shared";
-import { probeWorker } from "@/lib/worker";
+import { probeWorker, WORKER_URL } from "@/lib/worker";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Status", description: "Live health of the web app, database and audio worker." };
 
 export default async function StatusPage() {
   const t0 = Date.now();
-  const database = browserPreview ? null : await db
+  const database = await db
     .execute(sql`select 1`)
     .then(() => Date.now() - t0)
     .catch(() => null);
@@ -23,7 +22,7 @@ export default async function StatusPage() {
     {
       name: "Audio worker",
       ok: worker.ok,
-      detail: worker.ok ? `${worker.health.device.toUpperCase()} · queue ${worker.health.queue} · ${worker.health.queued} waiting` : worker.error,
+      detail: worker.ok ? `${worker.health.device.toUpperCase()} · queue ${worker.health.queue} · ${worker.health.queued} waiting` : `${worker.error} at ${WORKER_URL}`,
       latency: worker.ok ? worker.latency : null,
     },
   ];

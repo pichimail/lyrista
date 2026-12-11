@@ -2,12 +2,12 @@ import { Plus } from "lucide-react";
 
 export const FAQS = [
   { q: "Is it really running Demucs?", a: "Yes. The worker runs demucs.separate with the model you pick, on your hardware. If the worker is offline, the app says so instead of pretending." },
-  { q: "How long does a track take?", a: "Measured on 4 CPU cores: htdemucs runs at about 0.75× the track length, htdemucs_ft about 3.5×. A CUDA GPU is used automatically and is far faster." },
-  { q: "Can I get just an instrumental?", a: "Yes. Isolate vocals and you get two files: vocals and a summed instrumental. Export it in any key or tempo." },
-  { q: "What do passes do?", a: "Each pass re-runs the model on a time-shifted copy and averages the results. Cleaner output, linearly slower: 2 passes took 40.9 s against 22.4 s for one." },
+  { q: "How long does a track take?", a: "Measured on 4 CPU cores: htdemucs takes about 1× the track length, htdemucs_ft about 3.5×. A CUDA GPU is used automatically and is far faster." },
   { q: "Do I need a GPU?", a: "No. CPU is the default and works. PyTorch picks up CUDA when present, and falls back to CPU if the GPU runs out of memory." },
   { q: "Which formats can I upload?", a: "Anything ffmpeg can decode: WAV, MP3, FLAC, AAC, OGG, Opus and video containers. Size and length limits are configurable." },
   { q: "Is my audio stored?", a: "Only on the worker's disk, and only until the job expires — 48 hours by default. Delete any job sooner from the Workspace." },
+  { q: "How good are the stems?", a: "Vocals, drums and bass are usually clean. Guitars, pianos and dense mixes bleed. More shifts and the fine-tuned model reduce artefacts at the cost of time." },
+  { q: "What do I get from a job?", a: "Stems as WAV and MP3, a MIDI file per transcribed stem, a zip of everything, waveform peaks, tempo and key." },
   { q: "Can I use the outputs commercially?", a: "The models are MIT (Demucs) and Apache-2.0 (Basic Pitch). Rights in the source recording are yours to clear." },
 ];
 
