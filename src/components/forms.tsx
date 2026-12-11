@@ -106,7 +106,7 @@ function useAfterAuth() {
   const params = useSearchParams();
   return () => {
     const next = params.get("next");
-    router.push(next && next.startsWith("/") ? next : "/workspace");
+    router.push(next && /^\/(?![\/\\])/.test(next) ? next : "/workspace");
     router.refresh();
   };
 }

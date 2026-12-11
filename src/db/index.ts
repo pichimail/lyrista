@@ -1,11 +1,11 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
-import { browserPreview } from "@/lib/preview-mode";
+import { databaseEnabled } from "@/lib/preview-mode";
 
 const databaseUrl = process.env.DATABASE_URL;
 
-if (!databaseUrl && !browserPreview) {
+if (!databaseUrl && process.env.VERCEL !== "1" && process.env.LYRISTA_BROWSER_PREVIEW !== "1") {
   throw new Error("DATABASE_URL is required");
 }
 
@@ -16,8 +16,10 @@ const globalForDb = globalThis as typeof globalThis & {
 export const pool =
   globalForDb.__arenaNextJsPostgresqlPool ??
   new Pool({
-    connectionString: browserPreview ? "postgresql://disabled:disabled@127.0.0.1:1/disabled" : databaseUrl,
-    connectionTimeoutMillis: 1000,
+    connectionString: databaseEnabled ? databaseUrl : "postgresql://disabled:disabled@127.0.0.1:1/disabled",
+    connectionTimeoutMillis: 8000,
+    max: 3,
+    idleTimeoutMillis: 30000,
   });
 
 if (process.env.NODE_ENV !== "production") {

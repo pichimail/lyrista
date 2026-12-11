@@ -1,9 +1,11 @@
+import { googleEnabled } from "@/lib/google-auth";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { SignupForm } from "@/components/forms";
 import { Container } from "@/components/ui";
 
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Sign up", description: "Create a free Lyrista account. Self-hosting needs no account at all." };
 
 export default async function SignupPage({ searchParams }: { searchParams: Promise<{ plan?: string }> }) {
@@ -18,6 +20,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
           <p className="mt-3 text-[14px] text-ink-600">
             {waitlist ? `Hosted ${plan} plan isn't billing yet. Your account holds your spot.` : "Free. Syncs Workspace history. Not required to use the app."}
           </p>
+          {googleEnabled() && <div className="mt-6"><a href="/api/auth/google" className="btn btn-outline w-full">Continue with Google</a></div>}
           <div className="mt-8">
             <Suspense fallback={null}>
               <SignupForm />

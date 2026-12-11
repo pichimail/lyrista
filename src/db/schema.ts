@@ -1,4 +1,4 @@
-import { boolean, index, integer, pgTable, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, primaryKey, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
@@ -98,3 +98,29 @@ export const docFeedback = pgTable("doc_feedback", {
   helpful: boolean("helpful").notNull(),
   createdAt: createdAt(),
 });
+
+export const oauthAccounts = pgTable("oauth_accounts", {
+  provider: text("provider").notNull(),
+  subject: text("subject").notNull(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  createdAt: createdAt(),
+}, t => [primaryKey({ columns: [t.provider, t.subject] })]);
+
+export const studioProjects = pgTable("studio_projects", {
+  id: text("id").notNull(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  document: jsonb("document").notNull(),
+  revision: integer("revision").notNull().default(1),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: createdAt(),
+}, t => [primaryKey({ columns: [t.userId, t.id] })]);
+
+export const studioAssets = pgTable("studio_assets", {
+  id: text("id").notNull(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  pathname: text("pathname").notNull().unique(),
+  mime: text("mime").notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  createdAt: createdAt(),
+}, t => [primaryKey({ columns: [t.userId, t.id] })]);

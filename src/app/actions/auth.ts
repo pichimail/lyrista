@@ -3,7 +3,7 @@
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { browserPreview } from "@/lib/preview-mode";
+import { databaseEnabled } from "@/lib/preview-mode";
 import { users } from "@/db/schema";
 import { authRateLimited, createSession, destroySession, hashPassword, verifyPassword } from "@/lib/auth";
 import { loginSchema, signupSchema, type LoginInput, type SignupInput } from "@/lib/schemas";
@@ -12,7 +12,7 @@ import type { ActionResult } from "@/lib/shared";
 const fieldErrors = (issues: { path: PropertyKey[]; message: string }[]) => Object.fromEntries(issues.map((i) => [String(i.path[0]), i.message]));
 
 export async function signUp(input: SignupInput): Promise<ActionResult> {
-  if (browserPreview) return { ok: false, message: "This feature requires the local Lyrista backend." };
+  if (!databaseEnabled) return { ok: false, message: "Database is not configured." };
   if (await authRateLimited()) return { ok: false, message: "Too many attempts. Try again in a few minutes." };
   const parsed = signupSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrors(parsed.error.issues) };
@@ -32,7 +32,7 @@ export async function signUp(input: SignupInput): Promise<ActionResult> {
 }
 
 export async function logIn(input: LoginInput): Promise<ActionResult> {
-  if (browserPreview) return { ok: false, message: "This feature requires the local Lyrista backend." };
+  if (!databaseEnabled) return { ok: false, message: "Database is not configured." };
   if (await authRateLimited()) return { ok: false, message: "Too many attempts. Try again in a few minutes." };
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrors(parsed.error.issues) };

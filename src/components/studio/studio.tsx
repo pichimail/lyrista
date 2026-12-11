@@ -31,6 +31,8 @@ import { Group, Panel, Separator } from "react-resizable-panels";
 import { Midi } from "@tonejs/midi";
 import { colorFor, downloadBlob, encodeWav, fetchMidi, parseMidi, TRACK_PALETTE } from "@/lib/audio";
 import { cn, formatClock } from "@/lib/shared";
+import { saveMedia, readMedia } from "@/lib/studio-media";
+import { listCloudProjects, saveCloudSnapshot } from "@/lib/studio-cloud-client";
 import { convertToMp3, DEMO_ID, getJob, midiFileUrl, stemUrl } from "@/lib/worker-client";
 import { AppTopBar, useWorkerHealth } from "../app/top-bar";
 import { AppButton, IconButton, Menu, Modal, Select, Sheet, Slider, Tabs, TabsContent, TabsList, TabsTrigger } from "../kit";
@@ -90,6 +92,8 @@ export function StudioApp() {
   const wide = useMedia("(min-width: 900px)");
   const headerWidth = wide ? 168 : 104;
   const imported = useRef(new Set<string>());
+  const [hydrated,setHydrated]=useState(false);
+  const cloudRevision = useRef<{id:string;revision:number}|null>(null);
 
   /* ---------- sources ---------- */
   const loadSource = useCallback(
@@ -97,9 +101,9 @@ export function StudioApp() {
       if (engine.buffers.has(key)) return;
       setSource(key, { url, label, status: "loading" });
       try {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(res.status === 503 ? "Worker offline" : `HTTP ${res.status}`);
-        const duration = await engine.load(key, await res.arrayBuffer());
+        const media = key.startsWith("local:") ? await readMedia(key) : await fetch(url).then(r => { if(!r.ok) throw Error("Audio source unavailable"); return r.blob(); });
+        if (!media) throw Error("Local audio missing. Reimport the source file.");
+        const duration = await engine.load(key, await media.arrayBuffer());
         setSource(key, { url, label, status: "ready", duration });
         setLoadedTick((n) => n + 1);
       } catch (e) {
@@ -110,14 +114,14 @@ export function StudioApp() {
   );
 
   useEffect(() => {
-    void Promise.resolve(useStudio.persist.rehydrate()).then(() => engine.setMaster(useStudio.getState().master));
+    void Promise.resolve(useStudio.persist.rehydrate()).then(() => { engine.setMaster(useStudio.getState().master);setHydrated(true); });
     return () => engine.dispose();
   }, [engine]);
 
   useEffect(() => {
     for (const t of project.tracks)
       for (const c of t.clips)
-        if (c.kind === "audio" && c.source && !c.source.startsWith("local:") && !sources[c.source]) void loadSource(c.source, c.source, c.name);
+        if (c.kind === "audio" && c.source && !sources[c.source]) void loadSource(c.source, c.source, c.name);
   }, [project.tracks, sources, loadSource]);
 
   const importJob = useCallback(
@@ -154,6 +158,18 @@ export function StudioApp() {
     if (id && (id === DEMO_ID || /^[a-f0-9]{12}$/.test(id))) void importJob(id);
   }, [params, importJob]);
 
+  useEffect(()=>{
+    if(!hydrated||params.get("browserStems")!=="1")return;
+    try{
+      const raw=sessionStorage.getItem("lyrista:browser-stems");if(!raw)return;
+      const payload=JSON.parse(raw) as {name:string;tracks:{id:string;name:string;duration:number}[]};
+      if(!Array.isArray(payload.tracks)||payload.tracks.length!==4||payload.tracks.some(t=>typeof t.id!=="string"||!t.id.startsWith("local:")||!Number.isFinite(t.duration)||t.duration<=0))throw Error("Invalid browser stem session");
+      sessionStorage.removeItem("lyrista:browser-stems");
+      const tracks:Track[]=payload.tracks.map((t,i)=>({id:uid(),name:t.name,kind:"audio",color:colorFor(t.name,i),gain:0,pan:0,mute:false,solo:false,fx:{...DEFAULT_FX},clips:[clipDefaults({id:uid(),kind:"audio",name:t.name,start:0,duration:t.duration,source:t.id})]}));
+      commit(p=>({...p,name:payload.name,tracks:[...p.tracks,...tracks]}));say("Imported four local AI stems.");
+    }catch{say("Could not import local stems.");}
+  },[params,commit,say,hydrated]);
+
   const importFiles = async (files: FileList | null) => {
     if (!files?.length) return;
     for (const file of Array.from(files)) {
@@ -162,9 +178,10 @@ export function StudioApp() {
           const midi = parseMidi(await file.arrayBuffer());
           commit(ops.addTrack({ id: uid(), name: file.name.replace(/\.midi?$/i, ""), kind: "midi", color: colorFor("midi"), gain: 0, pan: 0, mute: false, solo: false, fx: { ...DEFAULT_FX }, clips: [clipDefaults({ id: uid(), kind: "midi", name: file.name, start: 0, duration: Math.max(1, midi.duration), notes: midi.notes })] }));
         } else {
-          const key = `local:${uid()}`;
+          const key = "local:" + crypto.randomUUID();
           setSource(key, { url: "", label: file.name, status: "loading" });
           const duration = await engine.load(key, await file.arrayBuffer());
+          await saveMedia(key, file);
           setSource(key, { url: "", label: file.name, status: "ready", duration });
           const color = TRACK_PALETTE[useStudio.getState().project.tracks.length % TRACK_PALETTE.length];
           commit(ops.addTrack({ id: uid(), name: file.name.replace(/\.[^.]+$/, ""), kind: "audio", color, gain: 0, pan: 0, mute: false, solo: false, fx: { ...DEFAULT_FX }, clips: [clipDefaults({ id: uid(), kind: "audio", name: file.name, start: 0, duration, source: key })] }));
@@ -180,6 +197,7 @@ export function StudioApp() {
     try {
       const next = normalizeProject(JSON.parse(await file.text()));
       if (!next.tracks.length) throw new Error("no tracks");
+      cloudRevision.current=null;
       commit(() => next);
       say(`Opened “${next.name}”.`);
     } catch {
@@ -190,6 +208,31 @@ export function StudioApp() {
   const exportProject = () => {
     downloadBlob(new Blob([JSON.stringify(project, null, 2)], { type: "application/json" }), `${project.name.replace(/[\\/:*?"<>|]/g, "")}.lyrista.json`);
     say("Project exported.");
+  };
+
+  const saveCloud = async () => {
+    if(busy)return;
+    setBusy("Saving cloud project");
+    try {
+      const result=await saveCloudSnapshot(useStudio.getState().project,cloudRevision.current,setBusy);
+      cloudRevision.current={id:result.id,revision:result.revision};
+      // Do not replace edits made during the upload; keep the local project authoritative.
+      say("Cloud snapshot saved.");
+    }catch(e){say(e instanceof Error?e.message:"Cloud save failed.");}
+    finally{setBusy(null);}
+  };
+  const openCloud = async () => {
+    if(busy)return;
+    setBusy("Opening cloud project");
+    try {
+      const {projects}=await listCloudProjects();
+      if(!projects.length){say("No cloud projects yet.");return;}
+      const latest=projects[0];
+      if(!window.confirm("Open the latest cloud project: "+latest.name+"? Export your current project first if needed."))return;
+      cloudRevision.current={id:latest.id,revision:latest.revision};
+      commit(()=>normalizeProject(latest.document));say("Opened cloud project.");
+    }catch(e){say(e instanceof Error?e.message:"Cloud load failed.");}
+    finally{setBusy(null);}
   };
 
   /* ---------- transport ---------- */
@@ -382,7 +425,9 @@ export function StudioApp() {
               items={[
                 { label: "Rename", icon: <Pencil className="h-3.5 w-3.5" />, onSelect: () => (setNewName(project.name), setRenaming(true)) },
                 { label: "Load bundled demo", onSelect: () => { imported.current.delete(DEMO_ID); void importJob(DEMO_ID); } },
-                { label: "New project", icon: <FilePlus2 className="h-3.5 w-3.5" />, onSelect: () => (commit(() => emptyProject()), say("New project.")) },
+                { label: "New project", icon: <FilePlus2 className="h-3.5 w-3.5" />, onSelect: () => (cloudRevision.current=null, commit(() => emptyProject()), say("New project.")) },
+                { label: "Save cloud snapshot", onSelect: () => void saveCloud() },
+                { label: "Open latest cloud snapshot", onSelect: () => void openCloud() },
                 { label: "Export project", icon: <Download className="h-3.5 w-3.5" />, onSelect: exportProject },
                 { label: "Import project", icon: <FileUp className="h-3.5 w-3.5" />, onSelect: () => projectFile.current?.click() },
               ]}

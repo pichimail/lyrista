@@ -1,0 +1,1 @@
+piano-g.ogg — recorded Piano G, pinkyfinger, https://commons.wikimedia.org/wiki/File:68448_pinkyfinger_Piano_G.ogg. Wikimedia lists CC BY 2.5 (https://creativecommons.org/licenses/by/2.5/); the description also references CC0 at Freesound. Unmodified Ogg fixture. Used for monophonic MIDI regression only.

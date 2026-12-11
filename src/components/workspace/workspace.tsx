@@ -55,6 +55,7 @@ import { useWorkspace, type Tab } from "./store";
 import { LyricsPanel } from "./lyrics-panel";
 import { MetadataPanel } from "./metadata-panel";
 import { BrowserMidi } from "./browser-midi";
+import { BrowserStems } from "./browser-stems";
 import { ShimmerText } from "@/components/shimmer-text";
 
 const FALLBACK_MODELS = [
@@ -547,6 +548,7 @@ function InputPanel() {
             {inputs.length > 1 ? `Queue ${inputs.length} files` : "Separate"}
           </AppButton>
           {mode === "file" && <BrowserMidi file={files.length === 1 ? files[0] : undefined} />}
+          {mode === "file" && <BrowserStems file={files.length === 1 ? files[0] : undefined} />}
           <AppButton tone="ghost" className="mt-3 w-full" onClick={() => void getJob(DEMO_ID).then(addJob)}>Open bundled demo</AppButton>
         </div>
       </div>

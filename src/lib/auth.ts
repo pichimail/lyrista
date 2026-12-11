@@ -4,7 +4,7 @@ import { and, eq, gt } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { cache } from "react";
 import { db } from "@/db";
-import { browserPreview } from "@/lib/preview-mode";
+import { databaseEnabled } from "@/lib/preview-mode";
 import { sessions, users } from "@/db/schema";
 
 const scrypt = promisify(scryptCb) as (password: string, salt: Buffer, keylen: number) => Promise<Buffer>;
@@ -33,21 +33,21 @@ export async function createSession(userId: number) {
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 86_400_000);
   await db.insert(sessions).values({ id: hashToken(token), userId, expiresAt });
   const h = await headers();
-  const secure = h.get("x-forwarded-proto") === "https" || process.env.COOKIE_SECURE === "true";
+  const secure = process.env.VERCEL === "1" || process.env.NEXT_PUBLIC_SITE_URL?.startsWith("https://") || h.get("x-forwarded-proto") === "https" || process.env.COOKIE_SECURE === "true";
   (await cookies()).set(SESSION_COOKIE, token, { httpOnly: true, sameSite: "lax", path: "/", secure, maxAge: SESSION_DAYS * 86_400 });
 }
 
 export async function destroySession() {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
-  if (token && !browserPreview) await db.delete(sessions).where(eq(sessions.id, hashToken(token)));
+  if (token && databaseEnabled) await db.delete(sessions).where(eq(sessions.id, hashToken(token)));
   jar.delete(SESSION_COOKIE);
 }
 
 export type SessionUser = { id: number; email: string; name: string };
 
 export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
-  if (browserPreview) return null;
+  if (!databaseEnabled) return null;
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   try {
@@ -87,7 +87,7 @@ export async function ensureGuestId(): Promise<string> {
   if (existing) return existing;
   const id = randomBytes(16).toString("base64url");
   const h = await headers();
-  const secure = h.get("x-forwarded-proto") === "https" || process.env.COOKIE_SECURE === "true";
+  const secure = process.env.VERCEL === "1" || process.env.NEXT_PUBLIC_SITE_URL?.startsWith("https://") || h.get("x-forwarded-proto") === "https" || process.env.COOKIE_SECURE === "true";
   jar.set(GUEST_COOKIE, id, { httpOnly: true, sameSite: "lax", path: "/", secure, maxAge: 365 * 86_400 });
   return id;
 }

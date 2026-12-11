@@ -1,13 +1,13 @@
 "use server";
 
 import { db } from "@/db";
-import { browserPreview } from "@/lib/preview-mode";
+import { databaseEnabled } from "@/lib/preview-mode";
 import { contactMessages, docFeedback, subscribers } from "@/db/schema";
 import { contactSchema, newsletterSchema, type ContactInput, type NewsletterInput } from "@/lib/schemas";
 import type { ActionResult } from "@/lib/shared";
 
 export async function subscribe(input: NewsletterInput): Promise<ActionResult> {
-  if (browserPreview) return { ok: false, message: "This feature requires the local Lyrista backend." };
+  if (!databaseEnabled) return { ok: false, message: "Database is not configured." };
   const parsed = newsletterSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Enter a valid email" };
   try {
@@ -23,7 +23,7 @@ export async function subscribe(input: NewsletterInput): Promise<ActionResult> {
 }
 
 export async function sendContact(input: ContactInput): Promise<ActionResult> {
-  if (browserPreview) return { ok: false, message: "This feature requires the local Lyrista backend." };
+  if (!databaseEnabled) return { ok: false, message: "Database is not configured." };
   const parsed = contactSchema.safeParse(input);
   if (!parsed.success) {
     const fieldErrors = Object.fromEntries(parsed.error.issues.map((i) => [String(i.path[0]), i.message]));
@@ -41,7 +41,7 @@ export async function sendContact(input: ContactInput): Promise<ActionResult> {
 }
 
 export async function rateDoc(slug: string, helpful: boolean): Promise<ActionResult> {
-  if (browserPreview) return { ok: false, message: "This feature requires the local Lyrista backend." };
+  if (!databaseEnabled) return { ok: false, message: "Database is not configured." };
   try {
     await db.insert(docFeedback).values({ slug: slug.slice(0, 120) || "index", helpful });
     return { ok: true, message: "Thanks." };

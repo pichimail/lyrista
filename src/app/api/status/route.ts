@@ -1,7 +1,7 @@
 /* Truthful status: database, worker, and the supervisor that keeps the worker alive. */
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
-import { browserPreview } from "@/lib/preview-mode";
+import { databaseEnabled } from "@/lib/preview-mode";
 import { ensureWorker, getStatus, WORKER_URL } from "@/lib/worker-supervisor";
 import { probeWorker } from "@/lib/worker";
 
@@ -12,7 +12,7 @@ export async function GET() {
   let database = false;
   let dbLatency: number | null = null;
   try {
-    if (browserPreview) throw new Error("Database disabled in browser preview");
+    if (!databaseEnabled) throw new Error("Database is not configured");
     await db.execute(sql`select 1`);
     database = true;
     dbLatency = Date.now() - started;
