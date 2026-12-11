@@ -16,14 +16,11 @@ export const metadata: Metadata = {
   description: "Self-hosted Demucs stem separation and Basic Pitch MIDI transcription, with a browser DAW to put it back together.",
 };
 
-const RING = Array.from({ length: 20 }, (_, i) => `/images/ring/r${String(i % 2 === 0 ? i / 2 + 1 : 10 + (i + 1) / 2).padStart(2, "0")}.jpg`);
-
 const STACK = [
   ["Demucs", "separation", "MIT"],
   ["Basic Pitch", "transcription", "Apache-2.0"],
   ["librosa", "tempo · key · beats", "ISC"],
   ["ffmpeg", "decode · render", "LGPL/GPL"],
-  ["yt-dlp", "URL import", "Unlicense"],
   ["FastAPI", "worker API", "MIT"],
   ["RQ", "queue", "BSD-2"],
   ["Tone.js", "studio", "MIT"],
@@ -31,7 +28,7 @@ const STACK = [
 ];
 
 const STEPS = [
-  ["01", "Drop or paste", "Any audio file, a batch, or a URL. ffmpeg normalises it."],
+  ["01", "Import audio", "Upload a local audio file. The CPU worker normalises it."],
   ["02", "Separate", "Demucs: 4 or 6 stems, or one stem and the rest."],
   ["03", "Transcribe", "Basic Pitch turns a stem into a .mid in about a second."],
   ["04", "Arrange", "Open it all in Studio. Mix, add FX, export."],
@@ -99,7 +96,7 @@ export default async function HomePage() {
   const posts = (await getPosts()).slice(0, 3);
   return (
     <>
-      <Hero04 images={RING} />
+      <Hero04 />
 
       <section aria-label="Open-source stack" className="bg-ink-tex text-cream-100">
         <div className="no-scrollbar overflow-x-auto">
@@ -133,7 +130,7 @@ export default async function HomePage() {
 
       <section className="bg-ink-tex py-20 text-cream-100 sm:py-28" aria-labelledby="demo-title">
         <Container>
-          <SectionTitle tone="ink" index="02" label="Live demo" title={<span id="demo-title">Play the demo. Explore the stems.</span>} action={{ href: "/workspace", label: "Try your own track" }} />
+          <SectionTitle tone="ink" index="02" label="Live demo" title={<span id="demo-title">Play the demo. Explore the stems.</span>} action={{ href: "/workspace", label: "Open Workspace" }} />
           <div className="mt-10">
             <StemDemo />
           </div>
@@ -173,7 +170,7 @@ export default async function HomePage() {
 
       <section className="bg-paper-tex py-20 sm:py-28" aria-labelledby="tour-title">
         <Container>
-          <SectionTitle index="03" label="Product" title={<span id="tour-title">Two apps. One session.</span>} intro="Workspace splits and transcribes. Studio arranges and mixes. Screens below are from this build." />
+          <SectionTitle index="03" label="Product" title={<span id="tour-title">Two apps. One session.</span>} intro="Workspace splits and transcribes. Studio arranges and mixes. Explore the interface illustrations and open the actual Workspace or Studio." />
           <div className="mt-10">
             <TourTabs />
           </div>

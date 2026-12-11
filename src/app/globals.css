@@ -71,6 +71,9 @@
 
 :root {
   --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23g)' opacity='0.55'/></svg>");
+  --accent: #b47128;
+  --accent-soft: #a66722;
+  --app-ink: #080808;
   --dur-fast: 140ms;
   --dur-base: 220ms;
 }
@@ -128,7 +131,7 @@
 /* Dashboard text contrast: opaque steps so 12–13px UI text stays legible on OLED black.
    Values are deliberately raised above the class name — the /NN suffix reads as intent, not a
    literal alpha, so "secondary" text is still ≥ 4.5:1 against #0d0d0d. */
-.text-cream-100 { color: var(--text-primary); }
+.text-cream-100 { color: var(--color-cream-100); }
 .text-cream-100\/85, .text-cream-100\/80 { color: #ececec; }
 .text-cream-100\/75, .text-cream-100\/72, .text-cream-100\/70 { color: #d6d6d6; }
 .text-cream-100\/65, .text-cream-100\/60, .text-cream-100\/55 { color: #bfbfbf; }
@@ -707,3 +710,18 @@ pre.shiki {
 :where(input,textarea,select,[role="combobox"]):focus:not(:focus-visible) { outline: none; }
 :where(input,textarea,select,[role="combobox"]):focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .shimmer-text { animation: none !important; } }
+
+/* Marketing surfaces and compact, legible navigation. */
+.lyrista-site { color: var(--color-ink-900); }
+.lyrista-site .bg-crimson-tex, .lyrista-site .bg-ink-tex { color: var(--color-cream-100); }
+.lyrista-site .bg-crimson-tex .text-cream-100\/72 { color: #f6efe7; }
+.lyrista-site-header { background:#201518; color:#f6efe7; box-shadow:0 1px 0 rgb(255 255 255 / .09); }
+.lyrista-site-header .btn-glass { background:#f6efe7; color:#211719; box-shadow:none; }
+.lyrista-site-header .btn-glass:hover { background:#fff; }
+.lyrista-site-header .btn-glass:focus-visible { outline-color:#f6efe7; }
+.lyrista-site main { scroll-margin-top: 7rem; }
+.lyrista-site .record { --d:min(82vw,46svh,500px); }
+.ring-card .ring-art { display:block; width:100%; height:100%; background:radial-gradient(circle at 34% 24%,var(--art-hi),transparent 48%),repeating-linear-gradient(var(--art-angle),transparent 0 8px,rgb(255 255 255 / .13) 8px 9px),linear-gradient(150deg,var(--art-lo),#161116 88%); }
+.ring-card .ring-art::after { content:""; position:absolute; inset:13%; border:1px solid rgb(255 255 255 / .25); border-radius:50%; box-shadow:inset 0 0 0 7px rgb(0 0 0 / .12); }
+.lyrista-tour-image { display:block; width:100%; height:auto; aspect-ratio:16/9; object-fit:contain; background:#101114; }
+@media(max-width:640px){.lyrista-site .record{--d:min(80vw,40svh,350px);}}

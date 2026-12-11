@@ -1,6 +1,6 @@
 export const site = {
   name: "Lyrista",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? (process.env.VERCEL === "1" ? "https://lyrista-lime.vercel.app" : "http://localhost:3000"),
   description: "Self-hosted AI music studio. Demucs splits the stems, Basic Pitch writes the MIDI, a browser DAW puts it back together.",
   email: "hello@lyrista.app",
   version: "2.2.0",

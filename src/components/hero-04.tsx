@@ -11,14 +11,17 @@ import { LabelMark } from "./icons";
 
 const CARD_COUNT = 24;
 
-function RingRecord({ images, onLabel }: { images: string[]; onLabel: () => void }) {
+const PALETTES = [["#eabf75", "#814633"], ["#e97c67", "#641d35"], ["#97c0b0", "#23575d"], ["#9c9dd5", "#43365b"], ["#d6a55b", "#584025"], ["#f0ded3", "#634d52"]];
+
+function RingRecord({ onLabel }: { onLabel: () => void }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const rotRef = useRef<HTMLDivElement>(null);
   const drag = useRef({ active: false, last: 0, lastT: 0 });
   const motion = useRef({ angle: 0, vel: 5 });
 
   useEffect(() => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("reduce-motion");
+    if (reduce) return;
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
@@ -72,9 +75,8 @@ function RingRecord({ images, onLabel }: { images: string[]; onLabel: () => void
       <div ref={rotRef} className="record-rot" aria-hidden>
         <div className="record-base" />
         {Array.from({ length: CARD_COUNT }, (_, i) => (
-          <div key={i} className="ring-card" style={{ "--a": `${(360 / CARD_COUNT) * i}deg` } as CSSProperties}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={images[i % images.length]} alt="" draggable={false} loading={i < 12 ? "eager" : "lazy"} decoding="async" />
+          <div key={i} className="ring-card" style={{ "--a": `${(360 / CARD_COUNT) * i}deg`, "--art-hi": PALETTES[i % PALETTES.length][0], "--art-lo": PALETTES[i % PALETTES.length][1], "--art-angle": `${37 + i * 17}deg` } as CSSProperties}>
+            <span className="ring-art" />
           </div>
         ))}
         <div className="vinyl" />
@@ -87,12 +89,12 @@ function RingRecord({ images, onLabel }: { images: string[]; onLabel: () => void
   );
 }
 
-export function Hero04({ images }: { images: string[] }) {
+export function Hero04() {
   const router = useRouter();
   return (
-    <section className="bg-crimson-tex relative isolate flex min-h-[100svh] flex-col overflow-hidden text-cream-100">
-      <div className="flex flex-1 items-center justify-center px-4 pb-4 pt-20 sm:pt-24">
-        <RingRecord images={images} onLabel={() => router.push("/workspace")} />
+    <section className="bg-crimson-tex relative isolate flex min-h-[min(740px,calc(100svh-100px))] flex-col overflow-hidden text-cream-100">
+      <div className="flex flex-1 items-center justify-center px-4 pb-6 pt-8 sm:pt-12">
+        <RingRecord onLabel={() => router.push("/workspace")} />
       </div>
       <div className="mx-auto grid w-full max-w-[1200px] gap-6 px-5 pb-10 sm:px-8 md:grid-cols-[1.25fr_1fr] md:items-end md:gap-10 md:pb-14">
         <h1 className="font-serif text-display tracking-[-0.012em]">
@@ -100,7 +102,7 @@ export function Hero04({ images }: { images: string[] }) {
           Into Stems and MIDI.
         </h1>
         <div className="md:max-w-[21rem] md:justify-self-end">
-          <p className="text-[14px] leading-relaxed text-cream-100/72">Demucs splits the mix. Basic Pitch writes the notes. Your hardware, open models.</p>
+          <p className="text-[14px] leading-relaxed text-cream-100">Demucs splits the mix. Basic Pitch writes the notes. Your hardware, open models.</p>
           <div className="mt-5 flex flex-wrap items-center gap-2.5">
             <Link href="/workspace" className="btn btn-ink">
               Open Workspace

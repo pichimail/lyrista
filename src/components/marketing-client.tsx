@@ -72,7 +72,7 @@ export function ModelPicker() {
   );
 }
 
-/** Real screenshots of the app, captured from this build. */
+/** Bundled interface illustrations; links open the actual application. */
 export function TourTabs() {
   const [id, setId] = useState(TOUR[0].id);
   const shot = TOUR.find((t) => t.id === id) ?? TOUR[0];
@@ -84,7 +84,11 @@ export function TourTabs() {
       </div>
       <div role="tabpanel" className="mt-4 overflow-hidden rounded-panel border border-ink-900 bg-ink-950">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img key={shot.src} src={shot.src} alt={shot.alt} width={1440} height={900} loading="lazy" decoding="async" className="block aspect-[16/10] h-auto w-full object-cover object-left-top" />
+        <img key={shot.src} src={shot.src} alt={shot.alt} width={1280} height={720} loading="lazy" decoding="async" className="lyrista-tour-image" />
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-600">
+        <span>Interface illustration · open the live app to interact</span>
+        <a href={id === "studio" || id === "inspector" ? "/studio" : "/workspace"} className="btn btn-ink btn-sm">{id === "studio" || id === "inspector" ? "Open Studio" : "Open Workspace"}</a>
       </div>
     </div>
   );

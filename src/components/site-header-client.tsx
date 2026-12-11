@@ -36,17 +36,17 @@ export function HeaderClient() {
   const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <header className={cn("fixed inset-x-0 top-0 z-50 text-cream-100 transition-colors duration-300", scrolled ? "bg-crimson-800 shadow-[0_1px_0_rgb(255_255_255/0.07)]" : "bg-transparent")}>
-      <div className="mx-auto grid h-16 max-w-[1200px] grid-cols-[1fr_auto_1fr] items-center px-4 sm:h-[72px] sm:px-8">
+    <header className={cn("lyrista-site-header relative z-50 text-cream-100 transition-shadow duration-300", scrolled && "shadow-lg")}>
+      <div className="mx-auto grid h-16 max-w-[1200px] grid-cols-[1fr_auto_1fr] items-center px-4 sm:h-[64px] sm:px-8">
         <nav aria-label="Primary" className="flex items-center">
           <Dialog.Root open={open} onOpenChange={setOpen}>
             <Dialog.Trigger asChild>
-              <button type="button" className="-ml-2 grid h-10 w-10 place-items-center rounded-control transition-colors hover:bg-white/10 md:hidden" aria-label="Open menu">
+              <button type="button" className="-ml-2 grid h-10 w-10 place-items-center rounded-control transition-colors hover:bg-white/10 lg:hidden" aria-label="Open menu">
                 <MenuIcon className="h-5 w-5" />
               </button>
             </Dialog.Trigger>
             <Dialog.Portal>
-              <Dialog.Content className="bg-crimson-tex fixed inset-0 z-[70] flex flex-col overflow-y-auto text-cream-100 outline-none md:hidden">
+              <Dialog.Content className="bg-crimson-tex fixed inset-0 z-[70] flex flex-col overflow-y-auto text-cream-100 outline-none lg:hidden">
                 <Dialog.Title className="sr-only">Menu</Dialog.Title>
                 <Dialog.Description className="sr-only">Site navigation</Dialog.Description>
                 <div className="grid h-16 grid-cols-[1fr_auto_1fr] items-center px-4">
@@ -93,7 +93,7 @@ export function HeaderClient() {
               </Dialog.Content>
             </Dialog.Portal>
           </Dialog.Root>
-          <ul className="hidden items-center gap-5 text-[13px] md:flex lg:gap-6">
+          <ul className="hidden items-center gap-5 text-[13px] lg:flex lg:gap-5">
             {primaryNav.map((l) => (
               <li key={l.href}>
                 <Link href={l.href} aria-current={active(l.href) ? "page" : undefined} className={cn("transition-opacity hover:opacity-100", active(l.href) ? "opacity-100" : "opacity-80")}>
