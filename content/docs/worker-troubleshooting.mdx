@@ -45,7 +45,7 @@ WORKER_AUTOSTART=false npm start                       # supervisor off
 | `WORKER_VENV` | `$HOME/.lyrista-worker-venv` | Venv used or created (kept outside the project tree) |
 | `WORKER_URL` | `http://127.0.0.1:8000` | What the proxy calls |
 | `ENABLE_YTDLP` | `true` | URL import |
-| `YTDLP_JS_RUNTIME` | `/tmp/deno/deno` in Docker | JS runtime for YouTube extraction |
+| `YTDLP_JS_RUNTIME` | `/usr/local/bin/node` in Docker | JS runtime for YouTube extraction |
 | `DEMUCS_DEFAULT_MODEL` | `htdemucs` | `htdemucs_ft` for highest quality |
 | `MAX_CONCURRENT` | `1` | Separation concurrency |
 | `STUCK_SECONDS` | `1800` | Stuck-job threshold |

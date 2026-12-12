@@ -4,6 +4,8 @@
 
 FROM mwader/static-ffmpeg:7.1 AS ffmpeg
 
+FROM node:22-bookworm-slim AS js
+
 FROM python:3.10-slim-bookworm
 
 # cpu (default, ~200 MB) or e.g. cu121 for NVIDIA GPUs.
@@ -21,6 +23,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PORT=8000
 
 COPY --from=ffmpeg /ffmpeg /ffprobe /usr/local/bin/
+COPY --from=js /usr/local/bin/node /usr/local/bin/node
+ENV YTDLP_JS_RUNTIME=/usr/local/bin/node
 RUN apt-get update \
  && apt-get install -y --no-install-recommends libsndfile1 \
  && rm -rf /var/lib/apt/lists/* \

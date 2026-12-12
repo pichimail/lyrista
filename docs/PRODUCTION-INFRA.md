@@ -16,3 +16,7 @@
 - Browser-only mode disables worker inference, not accounts. Cloud snapshot upload is explicit and private, with bounded per-user asset and project quotas and revision checks. The VPS uses a private persistent disk volume when LYRISTA_MEDIA_DIR is configured; Vercel uses private Blob. Neither store is publicly readable. Local IndexedDB remains available without a server.
 - Model: StemSplitio/htdemucs-onnx, MIT model card, revision d54ed9eb60e258ea82131c6ee14578628816456a, file htdemucs_fp16weights.onnx, SHA-256 d05c269d0178d2a72ad484b10b11dd370193fc923201c3b27a99f848745db70a. ONNX Runtime Web is pinned. WASM is single-threaded to avoid cross-origin isolation changes to existing OAuth/landing interactions. No paid inference API. Download happens only after pressing the local separation action.
 - Do not label model execution, Google sign-in or cloud upload verified without actual end-to-end evidence.
+
+## YouTube imports
+
+On the private VPS worker set ENABLE_YTDLP=true and YTDLP_JS_RUNTIME=/usr/local/bin/node on both API and queue services. Only single YouTube videos within the duration and upload limits are accepted; no playlists, arbitrary URLs, authenticated or restricted videos. Use content you own or have permission to download and process. Source restrictions are returned as errors; upload a permitted audio file instead. Vercel browser-only mode remains unchanged.

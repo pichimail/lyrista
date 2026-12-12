@@ -14,3 +14,4 @@ imageio-ffmpeg==0.6.0
 # basic-pitch/resampy still import pkg_resources
 setuptools==75.8.0
 faster-whisper==1.2.1
+yt-dlp[default]==2026.10.21

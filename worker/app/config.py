@@ -28,7 +28,7 @@ class Settings:
     default_model: str = field(default_factory=lambda: os.getenv("DEMUCS_DEFAULT_MODEL", "htdemucs"))
     max_duration: int = field(default_factory=lambda: int(os.getenv("MAX_DURATION_SECONDS", "600")))
     max_upload_mb: int = field(default_factory=lambda: int(os.getenv("MAX_UPLOAD_MB", "200")))
-    enable_ytdlp: bool = False  # arbitrary remote imports disabled in the local foundation
+    enable_ytdlp: bool = field(default_factory=lambda: _bool("ENABLE_YTDLP", False))
     device: str = field(default_factory=lambda: "cpu")
     ytdlp_js_runtime: str | None = field(default_factory=lambda: os.getenv("YTDLP_JS_RUNTIME", "") or None)
     job_ttl_hours: int = field(default_factory=lambda: int(os.getenv("JOB_TTL_HOURS", "48")))

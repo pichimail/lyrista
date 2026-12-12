@@ -41,7 +41,7 @@ from .jobqueue import get_queue
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("lyrista.api")
 
-VERSION = "2.1.0"
+VERSION = "2.1.1"
 app = FastAPI(title="Lyrista audio worker", version=VERSION, description="Demucs stems, Basic Pitch MIDI, librosa analysis, ffmpeg mix rendering.")
 app.add_middleware(
     CORSMiddleware,
@@ -224,7 +224,12 @@ async def create_job(
     if bool(file) == bool(url):
         raise ApiError(400, "invalid_input", "Send exactly one of `file` (multipart) or `url`.")
     if url:
-        raise ApiError(403, "URL_DISABLED", "Remote import is disabled in this local edition. Upload a file instead.")
+        if not settings.enable_ytdlp:
+            raise ApiError(403, "URL_DISABLED", "YouTube import is disabled on this worker. Upload a file instead.")
+        try:
+            url = pipeline.normalize_url(url)
+        except pipeline.PipelineError as exc:
+            raise ApiError(400, exc.code, str(exc)) from exc
     if not 1 <= shifts <= 5:
         raise ApiError(400, "invalid_option", "shifts must be between 1 and 5.")
     if not 0.1 <= overlap <= 0.5:

@@ -147,37 +147,41 @@ def _check_cancel(job_id: str, proc: subprocess.Popen | None = None) -> None:
 
 # ---------------------------------------------------------------- download
 
-# Keep only the video id for YouTube-style links; drop playlist/radio/share params on any host.
-_DROP_PARAMS = {"list", "index", "start_radio", "pp", "si", "feature", "ref", "ref_src", "t", "fbclid", "gclid"}
-
-
 def normalize_url(url: str) -> str:
-    from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
-
-    parts = urlsplit(url.strip())
-    if parts.scheme not in ("http", "https") or not parts.netloc:
-        raise PipelineError("That doesn't look like a web address.", "INVALID_URL")
-    host = parts.netloc.lower().removeprefix("www.")
-    query = [(k, v) for k, v in parse_qsl(parts.query) if k.lower() not in _DROP_PARAMS and not k.lower().startswith("utm_")]
-    path = parts.path
-    if host in {"youtube.com", "m.youtube.com", "music.youtube.com"} and parts.path == "/watch":
-        vid = dict(query).get("v")
-        if vid:
-            path, query = "/watch", [("v", vid)]
-    elif host == "youtu.be" and parts.path.strip("/"):
-        return f"https://youtu.be/{parts.path.strip('/').split('/')[0]}"
-    return urlunsplit(("https", parts.netloc, path, urlencode(query), ""))
+    """Accept a single public YouTube video ID; never fetch arbitrary URLs."""
+    from urllib.parse import urlsplit, parse_qs
+    try:
+        if len(url) > 2000 or any(ord(c) < 32 for c in url):
+            raise ValueError()
+        u = urlsplit(url.strip())
+        host = u.hostname
+        if u.scheme not in ("http", "https") or u.username or u.password or u.port is not None:
+            raise ValueError()
+        video = ""
+        if host == "youtu.be":
+            video = u.path.removeprefix("/")
+        elif host in {"youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com"}:
+            if u.path == "/watch":
+                ids = parse_qs(u.query).get("v", [])
+                video = ids[0] if len(ids) == 1 else ""
+            elif re.fullmatch(r"/(?:shorts|live|embed)/[A-Za-z0-9_-]{11}/?", u.path):
+                video = u.path.rstrip("/").split("/")[-1]
+        if not re.fullmatch(r"[A-Za-z0-9_-]{11}", video):
+            raise ValueError()
+        return "https://www.youtube.com/watch?v=" + video
+    except ValueError as exc:
+        raise PipelineError("Paste a single YouTube video link (watch, Shorts or youtu.be). Playlists and other hosts are not supported.", "INVALID_URL") from exc
 
 
 def classify_download_error(text: str) -> tuple[str, str]:
     """Map yt-dlp/extractor diagnostics to a stable code and a short, user-safe sentence."""
     t = text.lower()
     if any(k in t for k in ("sign in to confirm", "not a bot", "captcha", "confirm you're not a bot")):
-        return "SOURCE_RESTRICTED", "This source asks for a human check, so the worker can't fetch it. Upload the file or use a direct media link instead."
+        return "SOURCE_RESTRICTED", "This source asks for a human check, so the worker can't fetch it. Upload an audio file you are permitted to use instead."
     if any(k in t for k in ("private video", "login required", "authentication", "cookies")):
         return "SOURCE_AUTH_REQUIRED", "This source needs an account. Upload the file, or use a publicly downloadable link."
     if any(k in t for k in ("unsupported url", "no suitable extractor", "is not a valid url")):
-        return "UNSUPPORTED_SOURCE", "That site isn't supported for import. Upload the file or point at a direct audio link."
+        return "UNSUPPORTED_SOURCE", "That site isn't supported for import. Upload an audio file instead."
     if any(k in t for k in ("video unavailable", "removed", "not found", "404")):
         return "SOURCE_UNAVAILABLE", "The source couldn't be found or has been removed."
     if "timeout" in t or "timed out" in t:
@@ -187,72 +191,69 @@ def classify_download_error(text: str) -> tuple[str, str]:
     return "SOURCE_UNAVAILABLE", "The download failed. Try again, or upload the file instead."
 
 
-MEDIA_EXT = (".mp3", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".wav", ".flac", ".wma", ".aiff", ".webm", ".mp4", ".mkv", ".mov", ".m4b")
-
-
-def download_direct(job_id: str, url: str, dest: Path) -> tuple[Path, None]:
-    """Plain media file: stream it ourselves. No extractor, no JS runtime, works everywhere."""
-    import urllib.request
-
-    req = urllib.request.Request(url, headers={"User-Agent": "Lyrista/2.1 (+https://lyrista.app)"})
-    dest.mkdir(parents=True, exist_ok=True)
-    out = dest / f"download{Path(url.split('?')[0]).suffix or '.bin'}"
-    last, written, started = 0.0, 0, time.time()
-    try:
-        res = urllib.request.urlopen(req, timeout=30)
-    except Exception as exc:
-        raise PipelineError("That link didn't respond. Check it, or upload the file instead.", "SOURCE_UNAVAILABLE") from exc
-    with res, out.open("wb") as fh:
-        while chunk := res.read(1 << 20):
-            fh.write(chunk)
-            written += len(chunk)
-            now = time.time()
-            if now - last > 1.0:
-                _check_cancel(job_id)
-                store.update(job_id, stage="downloading", progress=round(0.005 + 0.04 * min(1, written / max(1, settings.max_upload_mb * 1048576)), 4), detail=f"{written // 1048576} MB")
-                last = now
-    if written < 1024:
-        out.unlink(missing_ok=True)
-        raise PipelineError("That URL returned no audio bytes.", "UNSUPPORTED_SOURCE")
-    if probe_duration(out) is None:
-        out.unlink(missing_ok=True)
-        raise PipelineError("That link isn't a media file. Use a direct audio link or upload the file.", "UNSUPPORTED_SOURCE")
-    return out, None
-
-
 def download_url(job_id: str, url: str, dest: Path) -> tuple[Path, str | None]:
     if not settings.enable_ytdlp:
-        raise PipelineError("Remote import is disabled in the local edition.", "URL_DISABLED")
-    if url.split("?")[0].lower().endswith(MEDIA_EXT):
-        return download_direct(job_id, url, dest)
+        raise PipelineError("YouTube import is disabled on this worker.", "URL_DISABLED")
+    url = normalize_url(url)
     import yt_dlp
 
-    def hook(d: dict) -> None:
-        if d.get("status") == "downloading":
-            total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
-            done = d.get("downloaded_bytes") or 0
-            if total:
-                store.update(job_id, progress=round(0.005 + 0.035 * done / total, 4), stage="downloading")
+    cap = settings.max_upload_mb * 1024 * 1024
+    started = time.monotonic()
+    dest.mkdir(parents=True, exist_ok=True)
+    # Fresh attempt: never reuse an incomplete file left by a failed download.
+    with tempfile.TemporaryDirectory(prefix="youtube-", dir=dest) as tmp:
+        scratch = Path(tmp)
+        def hook(d: dict) -> None:
             _check_cancel(job_id)
+            if time.monotonic() - started > 240:
+                raise PipelineError("The download timed out. Upload the audio file instead.", "DOWNLOAD_TIMEOUT")
+            done = d.get("downloaded_bytes") or 0
+            total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
+            if done > cap or total > cap:
+                raise PipelineError("Audio exceeds the import size limit.", "FILE_TOO_LARGE")
+            if d.get("status") == "downloading":
+                store.update(job_id, progress=round(0.005 + 0.035 * min(1, done / max(total, 1)), 4), stage="downloading")
 
-    base = {"quiet": True, "no_warnings": True, "noplaylist": True}
-    with yt_dlp.YoutubeDL(base) as ydl:
-        info = ydl.extract_info(url, download=False)
-    duration = info.get("duration") or 0
-    if duration and duration > settings.max_duration * 3:
-        raise PipelineError(f"That source is {round(duration / 60)} min long; this worker processes up to {settings.max_duration // 60} min.")
-    opts = {**base, "format": "bestaudio/best", "outtmpl": str(dest / "download.%(ext)s"), "max_filesize": settings.max_upload_mb * 1024 * 1024, "progress_hooks": [hook]}
-    if settings.ytdlp_js_runtime:
-        opts["js_runtimes"] = {"deno": {"path": settings.ytdlp_js_runtime}}
-    with yt_dlp.YoutubeDL(opts) as ydl:
-        info = ydl.extract_info(url, download=True)
-        path = Path(ydl.prepare_filename(info))
-    if not path.exists():
-        candidates = sorted(dest.glob("download.*"))
-        if not candidates:
-            raise PipelineError("yt-dlp finished without producing a file.")
-        path = candidates[0]
-    return path, info.get("title")
+        def match(info, *, incomplete=False):
+            if info.get("is_live") or info.get("live_status") in {"is_live", "is_upcoming", "post_live"}:
+                return "Live and upcoming streams are not supported."
+            duration = info.get("duration")
+            if duration is not None and duration > settings.max_duration:
+                return "Source exceeds the maximum duration."
+            if not incomplete and duration is None:
+                return "Source duration is unknown."
+            return None
+
+        opts = {
+            "quiet": True, "no_warnings": True, "noplaylist": True,
+            "allowed_extractors": ["youtube"], "format": "bestaudio[protocol=https]/bestaudio[protocol=http]",
+            "outtmpl": str(scratch / "audio.%(ext)s"), "max_filesize": cap,
+            "match_filter": match, "progress_hooks": [hook], "socket_timeout": 15,
+            "retries": 2, "extractor_retries": 1, "fragment_retries": 1,
+            "cachedir": False, "enable_file_urls": False,
+            "js_runtimes": {"node": {"path": settings.ytdlp_js_runtime or "/usr/local/bin/node"}},
+        }
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                info = ydl.extract_info(url, download=True)
+                if not info or info.get("duration") is None or info["duration"] > settings.max_duration or info.get("is_live"):
+                    raise PipelineError("Only videos within the worker duration limit can be imported.", "INVALID_URL")
+                path = Path(ydl.prepare_filename(info))
+        except (Cancelled, PipelineError):
+            raise
+        except yt_dlp.utils.DownloadError as exc:
+            code, msg = classify_download_error(str(exc))
+            raise PipelineError(msg, code) from exc
+        if not path.is_file():
+            raise PipelineError("No downloadable audio was returned. Check the video or upload a file.", "SOURCE_UNAVAILABLE")
+        if path.stat().st_size > cap:
+            raise PipelineError("Audio exceeds the import size limit.", "FILE_TOO_LARGE")
+        duration = probe_duration(path)
+        if not duration or duration > settings.max_duration + 1:
+            raise PipelineError("Downloaded audio is invalid or too long.", "INVALID_URL")
+        final = dest / ("download" + path.suffix)
+        path.replace(final)
+        return final, info.get("title")
 
 
 # --------------------------------------------------------------- separation

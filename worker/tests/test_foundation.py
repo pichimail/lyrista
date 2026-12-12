@@ -5,6 +5,7 @@ ROOT = Path(__file__).resolve().parents[2]
 TMP = tempfile.TemporaryDirectory()
 os.environ['DATA_DIR'] = TMP.name
 os.environ['REDIS_URL'] = ''
+os.environ['ENABLE_YTDLP'] = 'false'
 os.environ['DEVICE'] = 'cuda' # local profile must still force CPU
 sys.path.insert(0, str(ROOT/'worker'))
 from app import pipeline, store
@@ -21,6 +22,20 @@ class Foundation(unittest.TestCase):
     def test_url_import_denied(self):
         for url in ['http://127.0.0.1/x.mp3','http://169.254.169.254/x','https://example.com/a.mp3']:
             r=self.client.post('/jobs',data={'url':url}); self.assertEqual(r.status_code,403)
+    def test_youtube_validation(self):
+        target = "https://www.youtube.com/watch?v=BaW_jenozKc"
+        for url in [target+"&list=abc", "https://youtu.be/BaW_jenozKc?si=x", "https://music.youtube.com/watch?v=BaW_jenozKc", "https://www.youtube.com/shorts/BaW_jenozKc"]:
+            self.assertEqual(pipeline.normalize_url(url),target)
+        for url in ["http://127.0.0.1/x.mp3","https://169.254.169.254/","https://youtube.com.evil.example/watch?v=BaW_jenozKc","https://youtube.com@127.0.0.1/watch?v=BaW_jenozKc","https://youtube.com:8080/watch?v=BaW_jenozKc","https://youtube.com/playlist?list=abc","file:///etc/passwd","https://youtube.com/watch?v=bad"]:
+            with self.assertRaises(pipeline.PipelineError): pipeline.normalize_url(url)
+    def test_enabled_youtube_admission(self):
+        with patch.object(pipeline,"settings", __import__("dataclasses").replace(pipeline.settings,enable_ytdlp=True)) as unused:
+            with patch("app.main.settings",pipeline.settings),patch.object(QUEUE,"enqueue") as enqueue:
+                r=self.client.post("/jobs",data={"url":"https://youtu.be/BaW_jenozKc?list=abc"})
+                self.assertEqual(r.status_code,201,r.text)
+                j=r.json()["id"];self.assertEqual(store.read(j)["source"]["url"],"https://www.youtube.com/watch?v=BaW_jenozKc")
+                enqueue.assert_called_with(j);store.remove(j)
+                self.assertEqual(self.client.post("/jobs",data={"url":"https://127.0.0.1/a.mp3"}).status_code,400)
     def test_lyrics_denied(self): self.assertEqual(self.client.post('/lyrics',json={'q':'test'}).status_code,403)
     def test_unknown_job(self): self.assertEqual(self.client.get('/jobs/0123456789ab').status_code,404)
     def test_id_validation(self):
